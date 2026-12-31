@@ -2,20 +2,137 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Мое мини-приложение</title>
-
-  <!-- Обязательно: скрипт Telegram WebApp -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121212">
+  <title>Слово — игра в ассоциации</title>
+  <link rel="stylesheet" href="style2.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-  <!-- Подключение стилей -->
-  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <h1>Привет из Mini App</h1>
-  <button id="btn">Нажми меня</button>
+<body class="dark">
+  <main id="app" class="app-shell">
+    <section id="home-screen" class="screen active">
+      <header class="home-header">
+        <div>
+          <p class="eyebrow">ИГРА В СЛОВА</p>
+          <h1>Слово<span>.</span></h1>
+          <p class="subtitle">Угадывай слова по ассоциациям</p>
+        </div>
+        <div class="balance-pill" aria-label="Баланс монет">
+          <span class="coin">●</span><strong id="home-coins">150</strong>
+        </div>
+      </header>
 
-  <!-- Подключение логики -->
+      <section class="daily-card">
+        <div class="daily-icon">🎁</div>
+        <div class="daily-copy">
+          <h2>Ежедневный сундук</h2>
+          <p id="chest-status">Забери 100 монет</p>
+        </div>
+        <button id="chest-button" class="small-action">Открыть</button>
+      </section>
+
+      <div class="section-heading">
+        <h2>Выбери режим</h2>
+        <button id="theme-toggle" class="theme-button" type="button" aria-label="Переключить тему">☀</button>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="classic">
+          <span class="mode-emoji">🧩</span>
+          <strong>Классика</strong>
+          <small>Без таймера · 6 попыток</small>
+        </button>
+        <button class="mode-card" data-mode="timed">
+          <span class="mode-emoji">⏱️</span>
+          <strong>На время</strong>
+          <small>Угадай за 60 секунд</small>
+        </button>
+        <button class="mode-card" data-mode="daily">
+          <span class="mode-emoji">🌟</span>
+          <strong>Ежедневный вызов</strong>
+          <small>Одно слово для всех</small>
+        </button>
+        <button class="mode-card" data-mode="hard">
+          <span class="mode-emoji">🔥</span>
+          <strong>Сложный</strong>
+          <small>Длинные слова · 5 попыток</small>
+        </button>
+      </div>
+
+      <p class="home-note">
+        Открывай уровни, собирай монеты и тренируй ассоциативное мышление.
+      </p>
+    </section>
+
+    <section id="levels-screen" class="screen">
+      <header class="simple-header">
+        <button class="back-button" data-back="home" aria-label="Назад">‹</button>
+        <div>
+          <p class="eyebrow" id="levels-mode-label">РЕЖИМ</p>
+          <h1>Уровни</h1>
+        </div>
+        <div class="balance-pill compact">
+          <span class="coin">●</span>
+          <strong id="levels-coins">150</strong>
+        </div>
+      </header>
+
+      <div id="levels-grid" class="levels-grid"></div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <header class="game-header">
+        <button class="back-button" data-back="levels" aria-label="Назад">‹</button>
+        <div class="level-badge" id="game-level-label">Уровень 1</div>
+        <div class="balance-pill compact">
+          <span class="coin">●</span>
+          <strong id="game-coins">150</strong>
+        </div>
+      </header>
+
+      <div id="timer-wrap" class="timer-wrap hidden">
+        <span>⏱</span>
+        <strong id="timer-value">60</strong>
+      </div>
+
+      <div id="game-board" class="game-board" aria-label="Игровое поле"></div>
+
+      <div class="hint-box">
+        <p id="hint-text">Сложно? Попробуйте: ...</p>
+        <button id="hint-dismiss" aria-label="Скрыть подсказку">×</button>
+      </div>
+
+      <div id="keyboard" class="keyboard" aria-label="Экранная клавиатура"></div>
+
+      <div class="action-row">
+        <button id="letter-hint" class="hint-buy" type="button">
+          <span>💡</span>
+          <strong>70 🟡</strong>
+        </button>
+
+        <button id="association-hint" class="hint-buy" type="button">
+          <span>🗣️</span>
+          <strong>70 🟡</strong>
+        </button>
+
+        <button id="check-button" class="check-button" type="button">
+          ПРОВЕРИТЬ
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="modal-icon" class="modal-icon">🎉</div>
+      <h2 id="modal-title">Уровень пройден!</h2>
+      <p id="modal-message"></p>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
   <script src="app.js"></script>
 </body>
 </html>
