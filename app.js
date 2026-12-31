@@ -1,137 +1,198 @@
 (() => {
   "use strict";
 
-  const $ = (selector) => document.querySelector(selector);
-  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  // ==========================================
+  // НАСТРОЙКИ
+  // ==========================================
 
-  const STORAGE_KEY = "slovo_tma_save_v1";
-  const CHEST_INTERVAL = 12 * 60 * 60 * 1000;
+  const $ = id => document.getElementById(id);
+
+  const STORAGE_KEY = "word_game_fixed_v3";
+  const CHEST_TIME = 12 * 60 * 60 * 1000;
   const HINT_COST = 70;
 
-  const ROWS = [
+  const tg = window.Telegram?.WebApp || null;
+
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setBackgroundColor("#111111");
+      tg.setHeaderColor("#111111");
+    } catch (e) {
+      console.warn("Telegram API:", e);
+    }
+  }
+
+  // ==========================================
+  // СЛОВА
+  // ==========================================
+
+  const WORDS = {
+    classic: [
+      ["КОТ", "питомец, усы, мурлыканье"],
+      ["ЛЕС", "деревья, природа, чаща"],
+      ["МАК", "цветок, красный, поле"],
+      ["МОРЕ", "волны, пляж, соль"],
+      ["ОКНО", "стекло, рама, подоконник"],
+      ["ЗИМА", "снег, мороз, декабрь"],
+      ["КНИГА", "страницы, читать, обложка"],
+      ["ОБЛАКО", "небо, белое, плывёт"],
+      ["РАДУГА", "цвета, дождь, небо"],
+      ["КОМПАС", "север, стрелка, путь"],
+      ["ПЛАНЕТА", "космос, орбита, Земля"],
+      ["БАБОЧКА", "крылья, цветок, насекомое"],
+      ["КОРАБЛЬ", "море, палуба, капитан"],
+      ["ПОДАРОК", "праздник, упаковка, сюрприз"],
+      ["САМОЛЕТ", "небо, крылья, полёт"]
+    ],
+
+    timed: [
+      ["ДОМ", "крыша, стены, жильё"],
+      ["МЯЧ", "спорт, круглый, игра"],
+      ["САД", "деревья, яблоки, участок"],
+      ["РЕКА", "течение, берег, вода"],
+      ["ЛАМПА", "свет, абажур, стол"],
+      ["МУЗЫКА", "звук, ноты, мелодия"],
+      ["ЗВЕЗДЫ", "ночь, небо, сияние"],
+      ["ВОКЗАЛ", "поезд, платформа, билет"],
+      ["СНЕЖОК", "зима, белый, ком"],
+      ["КАРМАН", "одежда, мелочь, хранить"],
+      ["ФОНАРЬ", "улица, свет, столб"],
+      ["ПАРУСА", "ветер, корабль, ткань"],
+      ["МОЛОТОК", "гвоздь, инструмент, удар"],
+      ["САМОКАТ", "колёса, дорога, транспорт"],
+      ["ПРИЗРАК", "тайна, дух, ночь"]
+    ],
+
+    hard: [
+      ["ГРОЗА", "молния, гром, ливень"],
+      ["ШТОРМ", "волны, ветер, океан"],
+      ["КРЫЛЬЯ", "полёт, птица, самолёт"],
+      ["ЗАГАДКА", "тайна, вопрос, разгадка"],
+      ["КРЕПОСТЬ", "стены, защита, башни"],
+      ["ЛЕДНИК", "холод, гора, лёд"],
+      ["МЕТЕОР", "космос, вспышка, небо"],
+      ["ГОРИЗОНТ", "линия, даль, небо"],
+      ["ОСТРОВ", "суша, вода, берег"],
+      ["ПРИЗРАК", "дух, прозрачный, ночь"],
+      ["ЛАБИРИНТ", "повороты, выход, путь"],
+      ["ВОДОПАД", "скала, поток, высота"],
+      ["ПЕРЕХОД", "дороги, движение, светофор"],
+      ["ПОХОД", "дорога, открытия, путешествие"],
+      ["ВПЕЧАТЛЕНИЕ", "эмоции, память, событие"]
+    ]
+  };
+
+  const KEY_ROWS = [
     "ЙЦУКЕНГШЩЗХЪ",
     "ФЫВАПРОЛДЖЭ",
     "ЯЧСМИТЬБЮ"
   ];
 
-  // БАЗА СЛОВ
+  // ==========================================
+  // СОСТОЯНИЕ
+  // ==========================================
 
-  const WORDS = {
-    classic: [
-      { word: "КОТ", associations: "питомец, усы, мурлыканье" },
-      { word: "ЛЕС", associations: "деревья, чаща, природа" },
-      { word: "МАК", associations: "цветок, красный, поле" },
-      { word: "МОРЕ", associations: "волны, пляж, соль" },
-      { word: "ОКНО", associations: "стекло, рама, подоконник" },
-      { word: "ЗИМА", associations: "снег, мороз, декабрь" },
-      { word: "КНИГА", associations: "страницы, читать, обложка" },
-      { word: "ОБЛАКО", associations: "небо, белое, плывёт" },
-      { word: "РАДУГА", associations: "цвета, дождь, небо" },
-      { word: "КОМПАС", associations: "север, стрелка, путь" },
-      { word: "ПЛАНЕТА", associations: "космос, орбита, Земля" },
-      { word: "БАБОЧКА", associations: "крылья, цветок, насекомое" },
-      { word: "КОРАБЛЬ", associations: "море, палуба, капитан" },
-      { word: "ПОДАРОК", associations: "праздник, упаковка, сюрприз" },
-      { word: "САМОЛЕТ", associations: "небо, крылья, полёт" }
-    ],
-
-    timed: [
-      { word: "ДОМ", associations: "крыша, стены, жильё" },
-      { word: "МЯЧ", associations: "спорт, круглый, игра" },
-      { word: "САД", associations: "деревья, яблоки, участок" },
-      { word: "РЕКА", associations: "течение, берег, вода" },
-      { word: "ЛАМПА", associations: "свет, абажур, стол" },
-      { word: "МУЗЫКА", associations: "звук, ноты, мелодия" },
-      { word: "ЗВЕЗДЫ", associations: "ночь, небо, сияние" },
-      { word: "ВОКЗАЛ", associations: "поезд, платформа, билет" },
-      { word: "СНЕЖОК", associations: "зима, белый, ком" },
-      { word: "КАРМАН", associations: "одежда, мелочь, хранить" },
-      { word: "ФОНАРЬ", associations: "улица, свет, столб" },
-      { word: "ПАРУСА", associations: "ветер, корабль, ткань" },
-      { word: "МОЛОТОК", associations: "гвоздь, инструмент, удар" },
-      { word: "САМОКАТ", associations: "педали, колёса, дорога" },
-      { word: "ПРИЗРАК", associations: "тайна, риск, ночь" }
-    ],
-
-    hard: [
-      { word: "ГРОЗА", associations: "молния, гром, ливень" },
-      { word: "ШТОРМ", associations: "волны, ветер, океан" },
-      { word: "КРЫЛЬЯ", associations: "полёт, птица, самолёт" },
-      { word: "ЗАГАДКА", associations: "тайна, вопрос, разгадка" },
-      { word: "КРЕПОСТЬ", associations: "стены, защита, башни" },
-      { word: "ЛЕДНИК", associations: "холод, гора, лёд" },
-      { word: "МЕТЕОР", associations: "космос, вспышка, небо" },
-      { word: "ГОРИЗОНТ", associations: "линия, даль, небо" },
-      { word: "ОСТРОВ", associations: "суша, вода, берег" },
-      { word: "ЗВЕЗДЫ", associations: "небо, созвездие, сияние" },
-      { word: "ПРИЗРАК", associations: "дух, прозрачный, ночь" },
-      { word: "ЛАБИРИНТ", associations: "повороты, выход, запутанный путь" },
-      { word: "ВОДОПАД", associations: "скала, поток, высота" },
-      { word: "ПЕРЕХОД", associations: "дороги, движение, светофор" },
-      { word: "ПОХОД", associations: "дорога, страны, открытия" }
-    ]
-  };
-
-  // СОХРАНЕНИЕ
-
-  const defaultState = {
+  const DEFAULT_STATE = {
     coins: 150,
     theme: "dark",
+    sound: true,
 
     progress: {
       classic: 1,
       timed: 1,
-      daily: 1,
       hard: 1
     },
 
     completed: {
       classic: [],
       timed: [],
-      daily: [],
       hard: []
     },
 
-    chestAt: 0
+    dailyCompleted: "",
+    chestAt: 0,
+    history: []
   };
 
-  function structuredCloneSafe(value) {
-    return JSON.parse(JSON.stringify(value));
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
   }
 
-  function loadState() {
+  function normalizeState(data) {
+    const base = clone(DEFAULT_STATE);
+
+    if (!data || typeof data !== "object") {
+      return base;
+    }
+
+    return {
+      ...base,
+      ...data,
+
+      progress: {
+        ...base.progress,
+        ...(data.progress || {})
+      },
+
+      completed: {
+        ...base.completed,
+        ...(data.completed || {})
+      },
+
+      history: Array.isArray(data.history)
+        ? data.history.slice(0, 100)
+        : []
+    };
+  }
+
+  function loadLocal() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-
-      if (!raw) {
-        return structuredCloneSafe(defaultState);
-      }
-
-      const parsed = JSON.parse(raw);
-
-      return {
-        ...structuredCloneSafe(defaultState),
-        ...parsed,
-
-        progress: {
-          ...defaultState.progress,
-          ...(parsed.progress || {})
-        },
-
-        completed: {
-          ...defaultState.completed,
-          ...(parsed.completed || {})
-        }
-      };
-
-    } catch (_) {
-      return structuredCloneSafe(defaultState);
+      return normalizeState(
+        JSON.parse(
+          localStorage.getItem(STORAGE_KEY)
+        )
+      );
+    } catch (e) {
+      return clone(DEFAULT_STATE);
     }
   }
 
-  let state = loadState();
+  let state = loadLocal();
 
-  function saveState() {
+  let mode = "classic";
+  let level = 1;
+
+  let puzzle = null;
+
+  let guesses = [];
+  let input = [];
+  let cursor = 0;
+
+  let keyboardStatus = {};
+
+  let timer = null;
+  let timeLeft = 60;
+
+  let hintUsed = {
+    letter: false,
+    association: false
+  };
+
+  let currentScreen = "home";
+
+  let toastTimer = null;
+
+  let modalCallback = null;
+
+  let cloudReady = false;
+
+  // ==========================================
+  // СОХРАНЕНИЕ
+  // ==========================================
+
+  function save() {
     state.updatedAt = Date.now();
 
     try {
@@ -139,111 +200,83 @@
         STORAGE_KEY,
         JSON.stringify(state)
       );
+    } catch (e) {
+      console.warn("Не удалось сохранить данные", e);
+    }
 
-      localStorage.setItem(
-        STORAGE_KEY + "_updated",
-        String(state.updatedAt)
-      );
+    updateBalances();
 
-    } catch (_) {}
-
-    // СИНХРОНИЗАЦИЯ TELEGRAM CLOUD STORAGE
-
-    if (
-      tg &&
-      tg.CloudStorage &&
-      typeof tg.CloudStorage.setItem === "function"
-    ) {
+    if (tg?.CloudStorage?.setItem) {
       try {
         tg.CloudStorage.setItem(
           STORAGE_KEY,
           JSON.stringify(state),
-          () => {}
+          error => {
+            if (error) {
+              console.warn("CloudStorage:", error);
+            }
+          }
         );
-      } catch (_) {}
-    }
-
-    updateBalances();
-  }
-
-  // TELEGRAM WEB APP
-
-  const tg =
-    window.Telegram &&
-    window.Telegram.WebApp
-      ? window.Telegram.WebApp
-      : null;
-
-  if (tg) {
-    try {
-      tg.ready();
-      tg.expand();
-    } catch (_) {}
-
-    try {
-      tg.setHeaderColor(
-        state.theme === "dark"
-          ? "#121212"
-          : "#f4f4f7"
-      );
-    } catch (_) {}
-  }
-
-  // ИГРОВЫЕ ПЕРЕМЕННЫЕ
-
-  let currentMode = "classic";
-  let currentLevel = 1;
-
-  let currentPuzzle = null;
-
-  let guesses = [];
-  let activeRow = 0;
-  let input = "";
-
-  let keyboardStatus = {};
-
-  let hintCount = 0;
-  let hintTextVisible = true;
-
-  let timerInterval = null;
-  let timeLeft = 60;
-
-  let toastTimer = null;
-
-  // БАЛАНС
-
-  function updateBalances() {
-    [
-      "#home-coins",
-      "#levels-coins",
-      "#game-coins"
-    ].forEach(selector => {
-      const element = $(selector);
-
-      if (element) {
-        element.textContent = state.coins;
+      } catch (e) {
+        console.warn("CloudStorage недоступен", e);
       }
-    });
-  }
-
-  // ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ
-
-  function showScreen(name) {
-    $$(".screen").forEach(screen => {
-      screen.classList.remove("active");
-    });
-
-    $(`#${name}-screen`).classList.add("active");
-
-    if (name !== "game") {
-      stopTimer();
     }
   }
 
-  // УВЕДОМЛЕНИЯ
+  function syncCloud() {
+    if (!tg?.CloudStorage?.getItem) {
+      cloudReady = true;
+      return;
+    }
 
-  function toast(message) {
-    const element = $("#toast");
+    try {
+      tg.CloudStorage.getItem(
+        STORAGE_KEY,
+        (error, value) => {
+          if (!error && value) {
+            try {
+              const cloud = normalizeState(
+                JSON.parse(value)
+              );
+
+              const localTime =
+                Number(state.updatedAt || 0);
+
+              const cloudTime =
+                Number(cloud.updatedAt || 0);
+
+              if (cloudTime > localTime) {
+                state = cloud;
+
+                try {
+                  localStorage.setItem(
+                    STORAGE_KEY,
+                    JSON.stringify(state)
+                  );
+                } catch (_) {}
+              }
+            } catch (e) {
+              console.warn("Ошибка чтения облака", e);
+            }
+          }
+
+          cloudReady = true;
+
+          save();
+          renderEverything();
+        }
+      );
+    } catch (e) {
+      cloudReady = true;
+    }
+  }
+
+  // ==========================================
+  // УВЕДОМЛЕНИЯ
+  // ==========================================
+
+  function notify(message) {
+    const element = $("toast");
 
     element.textContent = message;
     element.classList.add("show");
@@ -253,119 +286,351 @@
     toastTimer = setTimeout(() => {
       element.classList.remove("show");
     }, 2300);
+
+    if (state.sound && tg?.HapticFeedback) {
+      try {
+        tg.HapticFeedback.impactOccurred("light");
+      } catch (_) {}
+    }
   }
 
-  // ТЕМА
+  // ==========================================
+  // НАВИГАЦИЯ
+  // ==========================================
 
-  function renderTheme() {
-    document.body.classList.toggle(
-      "dark",
-      state.theme === "dark"
+  function showScreen(name) {
+    stopTimer();
+
+    const screen = $(name + "-screen");
+
+    if (!screen) {
+      console.error("Экран не найден:", name);
+      return;
+    }
+
+    document.querySelectorAll(".screen").forEach(el => {
+      el.classList.remove("active");
+    });
+
+    screen.classList.add("active");
+
+    currentScreen = name;
+
+    $("bottom-nav").classList.toggle(
+      "hidden",
+      name === "game" || name === "levels"
     );
 
+    document.querySelectorAll(".nav-button").forEach(btn => {
+      btn.classList.toggle(
+        "active",
+        btn.dataset.screen === name
+      );
+    });
+
+    if (name === "home") renderHome();
+    if (name === "stats") renderStats();
+    if (name === "history") renderHistory();
+  }
+
+  // ==========================================
+  // БАЛАНС
+  // ==========================================
+
+  function updateBalances() {
+    ["home-coins", "levels-coins", "game-coins"].forEach(id => {
+      const el = $(id);
+
+      if (el) {
+        el.textContent = state.coins;
+      }
+    });
+  }
+
+  function changeCoins(amount) {
+    state.coins = Math.max(
+      0,
+      state.coins + amount
+    );
+
+    save();
+  }
+
+  // ==========================================
+  // ТЕМА
+  // ==========================================
+
+  function renderTheme() {
     document.body.classList.toggle(
       "light",
       state.theme === "light"
     );
 
-    $("#theme-toggle").textContent =
-      state.theme === "dark" ? "☀" : "☾";
+    document.body.classList.toggle(
+      "dark",
+      state.theme === "dark"
+    );
 
     if (tg) {
       try {
         tg.setHeaderColor(
           state.theme === "dark"
-            ? "#121212"
-            : "#f4f4f7"
+            ? "#111111"
+            : "#f0eff5"
+        );
+
+        tg.setBackgroundColor(
+          state.theme === "dark"
+            ? "#111111"
+            : "#f0eff5"
         );
       } catch (_) {}
     }
   }
 
-  // ЕЖЕДНЕВНЫЙ СУНДУК
+  function toggleTheme() {
+    state.theme =
+      state.theme === "dark"
+        ? "light"
+        : "dark";
+
+    save();
+    renderTheme();
+
+    notify(
+      state.theme === "dark"
+        ? "Тёмная тема включена"
+        : "Светлая тема включена"
+    );
+  }
+
+  // ==========================================
+  // СУНДУК
+  // ==========================================
 
   function renderChest() {
-    const remaining =
-      state.chestAt +
-      CHEST_INTERVAL -
-      Date.now();
+    const button = $("chest-button");
 
-    const button = $("#chest-button");
+    const remaining =
+      state.chestAt + CHEST_TIME - Date.now();
 
     if (remaining <= 0) {
-      $("#chest-status").textContent =
-        "Забери 100 монет";
-
-      button.textContent = "Открыть";
       button.disabled = false;
+      button.textContent = "ОТКРЫТЬ СУНДУК · +100";
+
+      $("chest-status").textContent =
+        "Бесплатно каждые 12 часов";
 
     } else {
-      const hours = Math.floor(
+      const h = Math.floor(
         remaining / 3600000
       );
 
-      const minutes = Math.floor(
-        (remaining % 3600000) / 60000
+      const m = Math.floor(
+        remaining % 3600000 / 60000
       );
 
-      const seconds = Math.floor(
-        (remaining % 60000) / 1000
+      const s = Math.floor(
+        remaining % 60000 / 1000
       );
 
-      $("#chest-status").textContent =
-        `Следующий сундук через ${
-          String(hours).padStart(2, "0")
-        }:${
-          String(minutes).padStart(2, "0")
-        }:${
-          String(seconds).padStart(2, "0")
-        }`;
-
-      button.textContent = "Закрыт";
       button.disabled = true;
+      button.textContent = "СУНДУК ЗАКРЫТ";
+
+      $("chest-status").textContent =
+        `До следующего сундука: ${
+          String(h).padStart(2, "0")
+        }:${
+          String(m).padStart(2, "0")
+        }:${
+          String(s).padStart(2, "0")
+        }`;
     }
   }
 
   function openChest() {
-    if (
-      Date.now() - state.chestAt <
-      CHEST_INTERVAL
-    ) {
+    if (Date.now() - state.chestAt < CHEST_TIME) {
+      notify("Сундук пока закрыт");
       return;
     }
 
     state.chestAt = Date.now();
-    state.coins += 100;
+    changeCoins(100);
 
-    saveState();
     renderChest();
 
-    toast("Сундук открыт: +100 монет!");
+    notify("🎁 Получено 100 монет!");
   }
 
-  // РЕЖИМЫ
+  // ==========================================
+  // ГЛАВНЫЙ ЭКРАН
+  // ==========================================
 
-  function modeTitle(mode) {
-    return {
-      classic: "КЛАССИКА",
-      timed: "НА ВРЕМЯ",
-      daily: "ЕЖЕДНЕВНЫЙ ВЫЗОВ",
-      hard: "СЛОЖНЫЙ"
-    }[mode];
+  function countCompleted() {
+    return (
+      state.completed.classic.length +
+      state.completed.timed.length +
+      state.completed.hard.length +
+      (state.dailyCompleted ? 1 : 0)
+    );
   }
 
+  function renderHome() {
+    updateBalances();
+    renderChest();
+
+    const total = countCompleted();
+
+    $("home-progress").textContent = total;
+
+    $("progress-fill").style.width =
+      Math.min(100, total / 45 * 100) + "%";
+
+    if (tg?.initDataUnsafe?.user) {
+      const user = tg.initDataUnsafe.user;
+
+      $("profile-name").textContent =
+        user.first_name || "Игрок";
+    }
+  }
+
+  // ==========================================
+  // ВЫБОР РЕЖИМА
+  // ==========================================
+
+  function chooseMode(selectedMode) {
+    mode = selectedMode;
+
+    if (mode === "daily") {
+      if (state.dailyCompleted === getDateKey()) {
+        showModal(
+          "🌟",
+          "Слово дня пройдено",
+          "Приходи завтра за новым словом!",
+          [
+            {
+              label: "Понятно",
+              action: closeModal
+            }
+          ]
+        );
+
+        return;
+      }
+
+      startLevel(1);
+      return;
+    }
+
+    renderLevels();
+    showScreen("levels");
+  }
+
+  // ==========================================
+  // УРОВНИ
+  // ==========================================
+
+  function renderLevels() {
+    $("levels-title").textContent =
+      mode === "classic"
+        ? "Классические слова"
+        : mode === "timed"
+          ? "Слова на время"
+          : "Сложные слова";
+
+    const container = $("levels-grid");
+
+    container.innerHTML = "";
+
+    const unlocked = state.progress[mode] || 1;
+
+    const pool = WORDS[mode];
+
+    for (let i = 1; i <= 30; i++) {
+      const row = document.createElement("div");
+
+      row.className = "level-row";
+
+      const length = pool[(i - 1) % pool.length][0].length;
+
+      const number = document.createElement("div");
+
+      number.className = "level-number";
+
+      number.innerHTML = `
+        <strong>${length}</strong>
+        <small>Букв</small>
+      `;
+
+      const options = document.createElement("div");
+
+      options.className = "level-options";
+
+      const button = document.createElement("button");
+
+      button.className = "level-option";
+
+      const completed =
+        state.completed[mode].includes(i);
+
+      const open = i <= unlocked;
+
+      if (completed) {
+        button.classList.add("completed");
+      } else if (open) {
+        button.classList.add("open");
+      }
+
+      button.disabled = !open;
+
+      button.innerHTML = `
+        <span>
+          ${mode === "hard"
+            ? "Сложные слова"
+            : "Обычные слова"}
+        </span>
+        <span>${completed ? "✓" : open ? "›" : "🔒"}</span>
+      `;
+
+      button.addEventListener("click", () => {
+        startLevel(i);
+      });
+
+      options.appendChild(button);
+
+      row.appendChild(number);
+      row.appendChild(options);
+
+      container.appendChild(row);
+    }
+
+    updateBalances();
+  }
+
+  // ==========================================
   // ЕЖЕДНЕВНОЕ СЛОВО
+  // ==========================================
+
+  function getDateKey() {
+    const d = new Date();
+
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0")
+    ].join("-");
+  }
 
   function getDailyPuzzle() {
-    const date = new Date();
+    const date = getDateKey();
 
-    const dayNumber = Math.floor(
-      Date.UTC(
-        date.getFullYear(),
-        date.getMonth(),
-        date.getDate()
-      ) / 86400000
-    );
+    let seed = 0;
+
+    for (const char of date) {
+      seed = (
+        seed * 31 + char.charCodeAt(0)
+      ) >>> 0;
+    }
 
     const pool = [
       ...WORDS.classic,
@@ -373,110 +638,65 @@
       ...WORDS.hard
     ];
 
-    return pool[
-      (dayNumber * 17 + 11) % pool.length
-    ];
+    return pool[seed % pool.length];
   }
 
-  // ВЫБОР СЛОВА
+  // ==========================================
+  // ПОЛУЧЕНИЕ СЛОВА
+  // ==========================================
 
-  function puzzleFor(mode, level) {
-    if (mode === "daily") {
+  function getPuzzle(selectedMode, selectedLevel) {
+    if (selectedMode === "daily") {
       return getDailyPuzzle();
     }
 
-    const pool = WORDS[mode];
+    const pool = WORDS[selectedMode];
 
     return pool[
-      (level - 1) % pool.length
+      (selectedLevel - 1) % pool.length
     ];
   }
 
-  // ЭКРАН УРОВНЕЙ
+  // ==========================================
+  // ЗАПУСК ИГРЫ
+  // ==========================================
 
-  function renderLevels() {
-    $("#levels-mode-label").textContent =
-      modeTitle(currentMode);
+  function startLevel(selectedLevel) {
+    level = selectedLevel;
 
-    const grid = $("#levels-grid");
-
-    grid.innerHTML = "";
-
-    const unlocked = Math.max(
-      1,
-      Number(state.progress[currentMode] || 1)
-    );
-
-    for (let i = 1; i <= 40; i++) {
-      const button = document.createElement("button");
-
-      const done =
-        state.completed[currentMode].includes(i);
-
-      button.className =
-        "level-cell" +
-        (done ? " done" : "") +
-        (i === unlocked ? " current" : "") +
-        (i > unlocked ? " locked" : "");
-
-      button.textContent =
-        i > unlocked
-          ? "🔒"
-          : done
-            ? "✓"
-            : i;
-
-      button.disabled = i > unlocked;
-
-      button.addEventListener("click", () => {
-        startLevel(i);
-      });
-
-      grid.appendChild(button);
-    }
-
-    updateBalances();
-  }
-
-  // ЗАПУСК УРОВНЯ
-
-  function startLevel(level) {
-    currentLevel = level;
-
-    currentPuzzle = puzzleFor(
-      currentMode,
-      level
-    );
+    puzzle = getPuzzle(mode, level);
 
     guesses = [];
-    activeRow = 0;
-    input = "";
+
+    input = Array(puzzle[0].length).fill("");
+
+    cursor = 0;
 
     keyboardStatus = {};
 
-    hintCount = 0;
-    hintTextVisible = true;
+    hintUsed = {
+      letter: false,
+      association: false
+    };
 
     timeLeft = 60;
 
-    $("#hint-text").textContent =
-      `Сложно? Попробуйте: ${
-        currentPuzzle.associations
-      }`;
+    $("hint-text").textContent =
+      "Сложно? Попробуйте: " + puzzle[1];
 
-    $("#hint-text").parentElement.classList.remove(
+    $("hint-text").parentElement.classList.remove(
       "hidden"
     );
 
-    $("#timer-wrap").classList.toggle(
-      "hidden",
-      currentMode !== "timed"
-    );
-
-    $("#game-level-label").textContent =
-      currentMode === "daily"
-        ? "Вызов дня"
+    $("game-level").textContent =
+      mode === "daily"
+        ? "Слово дня"
         : `Уровень ${level}`;
+
+    $("timer-box").classList.toggle(
+      "hidden",
+      mode !== "timed"
+    );
 
     renderBoard();
     renderKeyboard();
@@ -485,63 +705,68 @@
 
     showScreen("game");
 
-    if (currentMode === "timed") {
+    if (mode === "timed") {
       startTimer();
     }
   }
 
+  // ==========================================
   // ТАЙМЕР
+  // ==========================================
 
   function startTimer() {
     stopTimer();
 
-    $("#timer-value").textContent = timeLeft;
+    $("timer-value").textContent = timeLeft;
 
-    timerInterval = setInterval(() => {
+    timer = setInterval(() => {
       timeLeft--;
 
-      $("#timer-value").textContent =
-        timeLeft;
+      $("timer-value").textContent = timeLeft;
 
       if (timeLeft <= 0) {
         stopTimer();
-
         finishLoss("Время вышло!");
       }
-
     }, 1000);
   }
 
   function stopTimer() {
-    if (timerInterval) {
-      clearInterval(timerInterval);
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
     }
-
-    timerInterval = null;
   }
 
+  // ==========================================
   // ИГРОВОЕ ПОЛЕ
+  // ==========================================
+
+  function maxAttempts() {
+    return mode === "hard" ? 5 : 6;
+  }
 
   function renderBoard() {
-    const board = $("#game-board");
+    if (!puzzle) return;
 
-    const wordLength =
-      [...currentPuzzle.word].length;
+    const board = $("game-board");
 
-    const maxRows =
-      currentMode === "hard" ? 5 : 6;
+    const word = [...puzzle[0]];
+
+    const length = word.length;
+
+    const rows = maxAttempts();
 
     board.style.gridTemplateColumns =
-      `repeat(${wordLength}, minmax(0, 1fr))`;
+      `repeat(${length}, minmax(0, 1fr))`;
 
     board.innerHTML = "";
 
-    for (let r = 0; r < maxRows; r++) {
+    for (let r = 0; r < rows; r++) {
       const guess = guesses[r];
 
-      for (let c = 0; c < wordLength; c++) {
-        const tile =
-          document.createElement("button");
+      for (let c = 0; c < length; c++) {
+        const tile = document.createElement("button");
 
         tile.type = "button";
         tile.className = "tile";
@@ -553,19 +778,15 @@
             guess.result[c]
           );
 
-        } else if (r === activeRow) {
-          tile.textContent =
-            [...input][c] || "";
+        } else if (r === guesses.length) {
+          tile.textContent = input[c] || "";
 
-          if (c === [...input].length) {
+          if (c === cursor) {
             tile.classList.add("active-cell");
           }
 
           tile.addEventListener("click", () => {
-            input = [...input]
-              .slice(0, c)
-              .join("");
-
+            cursor = c;
             renderBoard();
           });
         }
@@ -574,120 +795,119 @@
       }
     }
 
-    $("#check-button").disabled =
-      [...input].length !== wordLength ||
-      activeRow >= maxRows;
+    $("check-button").disabled =
+      !input.every(Boolean) ||
+      guesses.length >= rows;
   }
 
-  // ЭКРАННАЯ КЛАВИАТУРА
+  // ==========================================
+  // КЛАВИАТУРА
+  // ==========================================
 
   function renderKeyboard() {
-    const keyboard = $("#keyboard");
+    const container = $("keyboard");
 
-    keyboard.innerHTML = "";
+    container.innerHTML = "";
 
-    ROWS.forEach((letters, rowIndex) => {
+    KEY_ROWS.forEach(letters => {
       const row = document.createElement("div");
 
       row.className = "key-row";
 
       [...letters].forEach(letter => {
-        const key =
-          document.createElement("button");
+        const button = document.createElement("button");
 
-        key.className = "key";
-        key.textContent = letter;
+        button.type = "button";
+        button.className = "key";
+        button.textContent = letter;
 
         if (keyboardStatus[letter]) {
-          key.classList.add(
-            `known-${keyboardStatus[letter]}`
+          button.classList.add(
+            "known-" + keyboardStatus[letter]
           );
         }
 
-        key.addEventListener("click", () => {
+        button.addEventListener("click", () => {
           addLetter(letter);
         });
 
-        row.appendChild(key);
+        row.appendChild(button);
       });
 
-      if (rowIndex === 2) {
-        const back =
-          document.createElement("button");
+      if (letters === KEY_ROWS[2]) {
+        const back = document.createElement("button");
 
+        back.type = "button";
         back.className = "key backspace";
         back.textContent = "⌫";
 
-        back.setAttribute(
-          "aria-label",
-          "Стереть букву"
-        );
-
-        back.addEventListener(
-          "click",
-          removeLetter
-        );
+        back.addEventListener("click", removeLetter);
 
         row.appendChild(back);
       }
 
-      keyboard.appendChild(row);
+      container.appendChild(row);
     });
   }
 
-  // ВВОД БУКВ
+  // ==========================================
+  // ВВОД
+  // ==========================================
 
   function addLetter(letter) {
-    const length =
-      [...currentPuzzle.word].length;
-
-    const maxRows =
-      currentMode === "hard" ? 5 : 6;
-
-    if (
-      activeRow >= maxRows ||
-      [...input].length >= length
-    ) {
+    if (!puzzle || guesses.length >= maxAttempts()) {
       return;
     }
 
-    input += letter;
+    if (cursor >= input.length) {
+      return;
+    }
+
+    input[cursor] = letter;
+
+    if (cursor < input.length - 1) {
+      cursor++;
+    }
 
     renderBoard();
   }
 
   function removeLetter() {
-    input = [...input]
-      .slice(0, -1)
-      .join("");
+    if (!puzzle) return;
+
+    if (cursor > 0 && input[cursor] === "") {
+      cursor--;
+    }
+
+    input[cursor] = "";
 
     renderBoard();
   }
 
+  // ==========================================
   // ПРОВЕРКА ПОВТОРЯЮЩИХСЯ БУКВ
+  // ==========================================
 
   function evaluateGuess(guess, answer) {
     const g = [...guess];
     const a = [...answer];
 
-    const result =
-      Array(g.length).fill("absent");
+    const result = Array(g.length).fill("absent");
 
     const remaining = {};
 
-    // Сначала проверяем буквы на своих местах
+    // Сначала точные совпадения
 
     for (let i = 0; i < a.length; i++) {
       if (g[i] === a[i]) {
         result[i] = "correct";
-
       } else {
         remaining[a[i]] =
           (remaining[a[i]] || 0) + 1;
       }
     }
 
-    // Затем проверяем остальные буквы
+    // Потом совпадения в другом месте
 
     for (let i = 0; i < g.length; i++) {
       if (result[i] === "correct") {
@@ -696,7 +916,6 @@
 
       if (remaining[g[i]] > 0) {
         result[i] = "present";
-
         remaining[g[i]]--;
       }
     }
@@ -704,151 +923,188 @@
     return result;
   }
 
-  // СОСТОЯНИЕ КЛАВИАТУРЫ
+  // ==========================================
+  // ОБНОВЛЕНИЕ КЛАВИАТУРЫ
+  // ==========================================
 
-  function updateKeyboard(letters, result) {
-    letters.forEach((letter, i) => {
-      const next = result[i];
+  function updateKeyboard(letters, results) {
+    const priority = {
+      absent: 1,
+      present: 2,
+      correct: 3
+    };
 
+    letters.forEach((letter, index) => {
+      const next = results[index];
       const old = keyboardStatus[letter];
-
-      const rank = {
-        absent: 1,
-        present: 2,
-        correct: 3
-      };
 
       if (
         !old ||
-        rank[next] > rank[old]
+        priority[next] > priority[old]
       ) {
         keyboardStatus[letter] = next;
       }
     });
   }
 
-  // ПРОВЕРКА СЛОВА
+  // ==========================================
+  // ПРОВЕРИТЬ
+  // ==========================================
 
   function checkGuess() {
-    const length =
-      [...currentPuzzle.word].length;
+    if (!puzzle) return;
 
-    if ([...input].length !== length) {
-      toast(`Введите ${length} букв`);
+    if (!input.every(Boolean)) {
+      notify("Заполни все клетки!");
       return;
     }
 
-    const letters = [...input];
+    const word = input.join("");
 
-    const result = evaluateGuess(
-      input,
-      currentPuzzle.word
+    const answer = puzzle[0];
+
+    const results = evaluateGuess(
+      word,
+      answer
     );
 
     guesses.push({
-      letters,
-      result
+      letters: [...input],
+      result: results
     });
 
-    updateKeyboard(letters, result);
-
-    const won = result.every(
-      x => x === "correct"
+    updateKeyboard(
+      [...word],
+      results
     );
 
-    activeRow++;
-    input = "";
+    const won = results.every(
+      item => item === "correct"
+    );
+
+    input = Array(answer.length).fill("");
+    cursor = 0;
 
     renderBoard();
     renderKeyboard();
 
     if (won) {
-      stopTimer();
+      winLevel();
+      return;
+    }
 
-      const reward = Math.min(
-        100,
-        30 +
-        Math.max(0, length - 3) * 10 +
-        (currentMode === "hard" ? 15 : 0)
-      );
-
-      state.coins += reward;
-
-      if (
-        !state.completed[currentMode].includes(
-          currentLevel
-        )
-      ) {
-        state.completed[currentMode].push(
-          currentLevel
-        );
-      }
-
-      if (
-        currentMode !== "daily" &&
-        currentLevel >= state.progress[currentMode]
-      ) {
-        state.progress[currentMode] =
-          currentLevel + 1;
-      }
-
-      saveState();
-
-      showModal(
-        "🎉",
-        "Уровень пройден!",
-        `Правильно: ${currentPuzzle.word}. Награда: +${reward} монет.`,
-        [
-          {
-            label: "Следующий уровень",
-
-            action: () => {
-              closeModal();
-
-              startLevel(
-                currentMode === "daily"
-                  ? 1
-                  : currentLevel + 1
-              );
-            }
-          },
-
-          {
-            label: "В меню",
-            secondary: true,
-
-            action: () => {
-              closeModal();
-              showScreen("home");
-            }
-          }
-        ]
-      );
-
-    } else if (
-      activeRow >=
-      (currentMode === "hard" ? 5 : 6)
-    ) {
-      stopTimer();
-
-      finishLoss("Попытки закончились.");
+    if (guesses.length >= maxAttempts()) {
+      finishLoss("Попытки закончились!");
     }
   }
 
-  // ПОРАЖЕНИЕ
+  // ==========================================
+  // ПОБЕДА
+  // ==========================================
 
-  function finishLoss(prefix) {
+  function winLevel() {
+    stopTimer();
+
+    const reward = Math.min(
+      100,
+      30 +
+      Math.max(0, puzzle[0].length - 3) * 10 +
+      (mode === "hard" ? 15 : 0)
+    );
+
+    let alreadyCompleted = false;
+
+    if (mode === "daily") {
+      alreadyCompleted =
+        state.dailyCompleted === getDateKey();
+
+      state.dailyCompleted = getDateKey();
+
+    } else {
+      alreadyCompleted =
+        state.completed[mode].includes(level);
+
+      if (!alreadyCompleted) {
+        state.completed[mode].push(level);
+      }
+
+      if (level >= state.progress[mode]) {
+        state.progress[mode] = level + 1;
+      }
+    }
+
+    if (!alreadyCompleted) {
+      changeCoins(reward);
+
+      state.history.unshift({
+        word: puzzle[0],
+        mode,
+        level,
+        reward,
+        date: new Date().toLocaleString("ru-RU")
+      });
+
+      state.history =
+        state.history.slice(0, 100);
+    }
+
+    save();
+
     showModal(
-      "😔",
-      "Попробуй ещё!",
-      `${prefix} Загаданное слово: ${currentPuzzle.word}.`,
+      "🎉",
+      "Поздравляем!",
+      `Ты угадал слово ${puzzle[0]}! ${
+        alreadyCompleted
+          ? ""
+          : `Награда: +${reward} монет.`
+      }`,
       [
         {
-          label: "Повторить",
+          label: mode === "daily"
+            ? "В меню"
+            : "Следующий уровень",
 
           action: () => {
             closeModal();
-            startLevel(currentLevel);
+
+            if (mode === "daily") {
+              showScreen("home");
+            } else {
+              startLevel(level + 1);
+            }
+          }
+        },
+
+        {
+          label: "Главная",
+          secondary: true,
+          action: () => {
+            closeModal();
+            showScreen("home");
+          }
+        }
+      ]
+    );
+  }
+
+  // ==========================================
+  // ПОРАЖЕНИЕ
+  // ==========================================
+
+  function finishLoss(reason) {
+    stopTimer();
+
+    showModal(
+      "😔",
+      "Не получилось!",
+      `${reason} Правильное слово: ${puzzle[0]}`,
+      [
+        {
+          label: "Попробовать ещё раз",
+
+          action: () => {
+            closeModal();
+            startLevel(level);
           }
         },
 
@@ -865,7 +1121,80 @@
     );
   }
 
+  // ==========================================
+  // ПОДСКАЗКИ
+  // ==========================================
+
+  function buyHint(type) {
+    if (!puzzle) return;
+
+    if (guesses.length >= maxAttempts()) {
+      notify("Уровень уже завершён");
+      return;
+    }
+
+    if (hintUsed[type]) {
+      notify("Эта подсказка уже использована");
+      return;
+    }
+
+    if (state.coins < HINT_COST) {
+      notify("Недостаточно монет! Нужно 70");
+      return;
+    }
+
+    if (type === "letter") {
+      const candidates = [];
+
+      for (let i = 0; i < puzzle[0].length; i++) {
+        if (input[i] !== puzzle[0][i]) {
+          candidates.push(i);
+        }
+      }
+
+      if (!candidates.length) {
+        notify("Все буквы уже открыты");
+        return;
+      }
+
+      const index = candidates[
+        Math.floor(Math.random() * candidates.length)
+      ];
+
+      input[index] = puzzle[0][index];
+
+      cursor = Math.min(
+        index + 1,
+        input.length - 1
+      );
+
+      hintUsed.letter = true;
+
+      changeCoins(-HINT_COST);
+
+      renderBoard();
+
+      notify("💡 Буква открыта!");
+
+    } else {
+      hintUsed.association = true;
+
+      changeCoins(-HINT_COST);
+
+      $("hint-text").textContent =
+        "Ассоциация: " + puzzle[1];
+
+      $("hint-text").parentElement.classList.remove(
+        "hidden"
+      );
+
+      notify("Подсказка открыта!");
+    }
+  }
+
+  // ==========================================
   // МОДАЛЬНЫЕ ОКНА
+  // ==========================================
 
   function showModal(
     icon,
@@ -873,315 +1202,365 @@
     message,
     actions
   ) {
-    $("#modal-icon").textContent = icon;
+    $("modal-icon").textContent = icon;
+    $("modal-title").textContent = title;
+    $("modal-message").textContent = message;
 
-    $("#modal-title").textContent = title;
-
-    $("#modal-message").textContent =
-      message;
-
-    const container = $("#modal-actions");
+    const container = $("modal-actions");
 
     container.innerHTML = "";
 
     actions.forEach(item => {
-      const button =
-        document.createElement("button");
+      const button = document.createElement("button");
 
+      button.type = "button";
       button.textContent = item.label;
 
       if (item.secondary) {
         button.classList.add("secondary");
       }
 
-      button.addEventListener(
-        "click",
-        item.action
-      );
+      button.addEventListener("click", () => {
+        if (typeof item.action === "function") {
+          item.action();
+        }
+      });
 
       container.appendChild(button);
     });
 
-    $("#modal").classList.remove("hidden");
+    $("modal").classList.remove("hidden");
   }
 
   function closeModal() {
-    $("#modal").classList.add("hidden");
+    $("modal").classList.add("hidden");
   }
 
-  // ПОКУПКА ПОДСКАЗОК
+  // ==========================================
+  // СТАТИСТИКА
+  // ==========================================
 
-  function buyHint(type) {
-    if (state.coins < HINT_COST) {
-      toast("Недостаточно монет! Нужно 70 🟡");
+  function renderStats() {
+    $("stat-levels").textContent = countCompleted();
+
+    $("stat-coins").textContent = state.coins;
+
+    $("stat-classic").textContent =
+      state.completed.classic.length;
+
+    $("stat-hard").textContent =
+      state.completed.hard.length;
+  }
+
+  // ==========================================
+  // ИСТОРИЯ
+  // ==========================================
+
+  function renderHistory() {
+    const container = $("history-list");
+
+    container.innerHTML = "";
+
+    if (!state.history.length) {
+      const empty = document.createElement("div");
+
+      empty.className = "info-card";
+      empty.textContent =
+        "Здесь появятся пройденные тобой уровни.";
+
+      container.appendChild(empty);
       return;
     }
 
-    const length =
-      [...currentPuzzle.word].length;
+    state.history.forEach(item => {
+      const element = document.createElement("div");
 
-    // ПЕРВАЯ ПОДСКАЗКА: ОТКРЫТИЕ БУКВЫ
+      element.className = "history-item";
 
-    if (type === "letter") {
-      const current = [...input];
+      const left = document.createElement("div");
 
-      const candidates = [];
+      const title = document.createElement("b");
 
-      for (let i = 0; i < length; i++) {
-        if (
-          current[i] !== currentPuzzle.word[i]
-        ) {
-          candidates.push(i);
-        }
-      }
+      title.textContent = item.word;
 
-      if (!candidates.length) {
-        toast("Все буквы уже открыты");
-        return;
-      }
+      const date = document.createElement("small");
 
-      const index =
-        candidates[
-          Math.floor(
-            Math.random() * candidates.length
-          )
-        ];
+      date.textContent = item.date;
 
-      while (current.length <= index) {
-        current.push("");
-      }
+      const right = document.createElement("b");
 
-      current[index] =
-        currentPuzzle.word[index];
+      right.textContent = "+" + item.reward + " 🟡";
 
-      input = current.join("");
+      left.appendChild(title);
+      left.appendChild(document.createElement("br"));
+      left.appendChild(date);
 
-      state.coins -= HINT_COST;
+      element.appendChild(left);
+      element.appendChild(right);
 
-      hintCount++;
-
-      saveState();
-
-      renderBoard();
-
-      toast("Буква открыта!");
-
-    } else {
-
-      // ВТОРАЯ ПОДСКАЗКА: АССОЦИАЦИИ
-
-      if (hintCount >= 2) {
-        toast("Подсказка уже использована");
-        return;
-      }
-
-      state.coins -= HINT_COST;
-
-      hintCount++;
-
-      saveState();
-
-      $("#hint-text").textContent =
-        `Ассоциация: ${currentPuzzle.associations}`;
-
-      $("#hint-text").parentElement.classList.remove(
-        "hidden"
-      );
-
-      toast("Подсказка открыта!");
-    }
+      container.appendChild(element);
+    });
   }
 
-  // ВОЗВРАТ К УРОВНЯМ
+  // ==========================================
+  // НАСТРОЙКИ ИГРЫ
+  // ==========================================
 
-  function backToLevels() {
+  function showSettings() {
+    showModal(
+      "⚙️",
+      "Настройки игры",
+      "Управление игровыми настройками.",
+      [
+        {
+          label: state.sound
+            ? "Выключить звук"
+            : "Включить звук",
+
+          action: () => {
+            state.sound = !state.sound;
+            save();
+            closeModal();
+            notify("Настройки сохранены");
+          }
+        },
+
+        {
+          label: "Закрыть",
+          secondary: true,
+          action: closeModal
+        }
+      ]
+    );
+  }
+
+  // ==========================================
+  // СБРОС ПРОГРЕССА
+  // ==========================================
+
+  function resetProgress() {
+    showModal(
+      "⚠️",
+      "Сбросить прогресс?",
+      "Все уровни, монеты и история будут удалены. Это действие нельзя отменить.",
+      [
+        {
+          label: "Да, сбросить",
+
+          action: () => {
+            state = clone(DEFAULT_STATE);
+
+            save();
+            renderEverything();
+
+            closeModal();
+            showScreen("home");
+
+            notify("Прогресс сброшен");
+          }
+        },
+
+        {
+          label: "Отмена",
+          secondary: true,
+          action: closeModal
+        }
+      ]
+    );
+  }
+
+  // ==========================================
+  // ОБРАБОТЧИКИ СОБЫТИЙ
+  // ==========================================
+
+  // Выбор режимов
+
+  document.querySelectorAll(".mode-card").forEach(button => {
+    button.addEventListener("click", () => {
+      chooseMode(button.dataset.mode);
+    });
+  });
+
+  // Нижняя навигация
+
+  document.querySelectorAll(".nav-button").forEach(button => {
+    button.addEventListener("click", () => {
+      showScreen(button.dataset.screen);
+    });
+  });
+
+  // Назад
+
+  document.querySelectorAll("[data-back]").forEach(button => {
+    button.addEventListener("click", () => {
+      showScreen(button.dataset.back);
+    });
+  });
+
+  $("game-back").addEventListener("click", () => {
     stopTimer();
 
-    renderLevels();
-
-    showScreen("levels");
-  }
-
-  // ОБРАБОТЧИКИ КНОПОК
-
-  $$(".mode-card").forEach(card => {
-    card.addEventListener("click", () => {
-      currentMode = card.dataset.mode;
-
+    if (mode === "daily") {
+      showScreen("home");
+    } else {
       renderLevels();
-
       showScreen("levels");
-    });
-  });
-
-  $$(".back-button").forEach(button => {
-    button.addEventListener("click", () => {
-      if (button.dataset.back === "home") {
-        showScreen("home");
-
-      } else {
-        backToLevels();
-      }
-    });
-  });
-
-  // ПЕРЕКЛЮЧЕНИЕ ТЕМЫ
-
-  $("#theme-toggle").addEventListener(
-    "click",
-    () => {
-      state.theme =
-        state.theme === "dark"
-          ? "light"
-          : "dark";
-
-      saveState();
-
-      renderTheme();
     }
-  );
+  });
 
-  // СУНДУК
+  // Сундук
 
-  $("#chest-button").addEventListener(
+  $("chest-button").addEventListener(
     "click",
     openChest
   );
 
-  // ПРОВЕРКА СЛОВА
+  // Тема
 
-  $("#check-button").addEventListener(
+  $("theme-button").addEventListener(
+    "click",
+    toggleTheme
+  );
+
+  // Звук
+
+  $("sound-button").addEventListener("click", () => {
+    state.sound = !state.sound;
+
+    save();
+
+    $("sound-button").textContent =
+      state.sound ? "🔊" : "🔇";
+
+    notify(
+      state.sound
+        ? "Звук включён"
+        : "Звук выключен"
+    );
+  });
+
+  // Игра
+
+  $("check-button").addEventListener(
     "click",
     checkGuess
   );
 
-  // ПОДСКАЗКИ
-
-  $("#letter-hint").addEventListener(
+  $("letter-hint").addEventListener(
     "click",
     () => buyHint("letter")
   );
 
-  $("#association-hint").addEventListener(
+  $("association-hint").addEventListener(
     "click",
     () => buyHint("association")
   );
 
-  // СКРЫТИЕ ПОДСКАЗКИ
+  $("hint-close").addEventListener("click", () => {
+    $("hint-text").parentElement.classList.add(
+      "hidden"
+    );
+  });
 
-  $("#hint-dismiss").addEventListener(
+  // Настройки
+
+  $("settings-button").addEventListener(
+    "click",
+    showSettings
+  );
+
+  $("game-add-coins").addEventListener(
     "click",
     () => {
-      $("#hint-text").parentElement.classList.add(
-        "hidden"
-      );
+      notify("Монеты можно получить за сундук и уровни");
     }
   );
 
+  // Сброс
+
+  $("reset-button").addEventListener(
+    "click",
+    resetProgress
+  );
+
+  // Закрытие модального окна при нажатии на фон
+
+  $("modal").addEventListener("click", event => {
+    if (event.target === $("modal")) {
+      closeModal();
+    }
+  });
+
+  // ==========================================
   // ФИЗИЧЕСКАЯ КЛАВИАТУРА
+  // ==========================================
 
-  document.addEventListener(
-    "keydown",
-    event => {
-      if (
-        !$("#game-screen").classList.contains("active") ||
-        !$("#modal").classList.contains("hidden")
-      ) {
-        return;
-      }
-
-      const key =
-        event.key.toLocaleUpperCase("ru-RU");
-
-      if (key === "BACKSPACE") {
-        removeLetter();
-        event.preventDefault();
-
-      } else if (key === "ENTER") {
-        checkGuess();
-
-      } else if (/^[А-ЯЁ]$/.test(key)) {
-        addLetter(key);
-      }
+  document.addEventListener("keydown", event => {
+    if (
+      currentScreen !== "game" ||
+      !$("modal").classList.contains("hidden")
+    ) {
+      return;
     }
-  );
 
-  // СИНХРОНИЗАЦИЯ TELEGRAM CLOUD STORAGE
+    if (event.key === "Backspace") {
+      removeLetter();
+      event.preventDefault();
+      return;
+    }
 
-  if (
-    tg &&
-    tg.CloudStorage &&
-    typeof tg.CloudStorage.getItem === "function"
-  ) {
-    try {
-      tg.CloudStorage.getItem(
-        STORAGE_KEY,
-        (error, value) => {
-          if (!error && value) {
-            try {
-              const cloud = JSON.parse(value);
+    if (event.key === "Enter") {
+      checkGuess();
+      event.preventDefault();
+      return;
+    }
 
-              const localStamp = Number(
-                localStorage.getItem(
-                  STORAGE_KEY + "_updated"
-                ) || 0
-              );
+    const key = event.key.toLocaleUpperCase("ru-RU");
 
-              const cloudStamp = Number(
-                cloud.updatedAt || 0
-              );
+    if (/^[А-ЯЁ]$/.test(key)) {
+      addLetter(key);
+    }
+  });
 
-              if (cloudStamp > localStamp) {
-                state = {
-                  ...state,
-                  ...cloud,
+  // ==========================================
+  // ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+  // ==========================================
 
-                  progress: {
-                    ...state.progress,
-                    ...cloud.progress
-                  },
+  function renderEverything() {
+    renderTheme();
 
-                  completed: {
-                    ...state.completed,
-                    ...cloud.completed
-                  }
-                };
+    renderHome();
 
-                localStorage.setItem(
-                  STORAGE_KEY,
-                  JSON.stringify(state)
-                );
+    updateBalances();
 
-                renderTheme();
-                renderChest();
-                updateBalances();
-              }
+    renderStats();
 
-            } catch (_) {}
-          }
-        }
-      );
+    renderHistory();
 
-    } catch (_) {}
+    $("sound-button").textContent =
+      state.sound ? "🔊" : "🔇";
   }
 
-  // СОХРАНЕНИЕ ПРИ ЗАКРЫТИИ ПРИЛОЖЕНИЯ
+  // ==========================================
+  // ЗАПУСК
+  // ==========================================
 
-  window.addEventListener(
-    "pagehide",
-    saveState
-  );
+  renderEverything();
 
-  // ПЕРВОНАЧАЛЬНАЯ ИНИЦИАЛИЗАЦИЯ
+  showScreen("home");
 
-  renderTheme();
+  syncCloud();
 
-  renderChest();
+  setInterval(() => {
+    renderChest();
+  }, 1000);
 
-  updateBalances();
+  window.addEventListener("pagehide", save);
 
-  // ОБНОВЛЕНИЕ ТАЙМЕРА СУНДУКА
-
-  setInterval(renderChest, 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      save();
+    }
+  });
 
 })();
