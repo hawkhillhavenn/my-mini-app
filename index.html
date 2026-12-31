@@ -1,368 +1,1977 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111111">
-  <title>Слово — игра в слова</title>
-  <link rel="stylesheet" href="style2.css">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121214">
+<title>SARASANS — игра в слова</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #121214;
+  --panel: #1b1b1e;
+  --tile: #2c2d30;
+  --text: #ffffff;
+  --muted: #a4a4aa;
+  --border: #34353a;
+  --pink: #ea4c89;
+  --green: #4caf50;
+  --yellow: #ff9800;
+  --blue: #168fc4;
+  --nav: #1b1b1e;
+}
+
+body.light {
+  color-scheme: light;
+  --bg: #f2f2f6;
+  --panel: #ffffff;
+  --tile: #dedee4;
+  --text: #17171b;
+  --muted: #777780;
+  --border: #d3d3da;
+  --nav: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  transition: background .2s, color .2s;
+}
+
+button {
+  font: inherit;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: auto;
+  padding:
+    calc(env(safe-area-inset-top) + 12px)
+    16px
+    calc(env(safe-area-inset-bottom) + 92px);
+  position: relative;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* HEADER */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.logo {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.logo span {
+  width: 34px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #111;
+  border-radius: 8px;
+  font-size: 21px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #aaa;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.circle-btn {
+  width: 42px;
+  height: 42px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 19px;
+  display: grid;
+  place-items: center;
+}
+
+.coin-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px 5px 9px;
+  background: #005b75;
+  border-radius: 30px;
+  color: white;
+  font-weight: 800;
+}
+
+.coin {
+  width: 29px;
+  height: 29px;
+  background: linear-gradient(135deg,#ffe35b,#ffb900);
+  border: 3px solid white;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.coin-box button {
+  background: white;
+  color: #00617c;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+/* GENERAL */
+
+.page-title {
+  font-size: 27px;
+  font-weight: 900;
+  margin: 14px 0 6px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 850;
+  margin: 24px 0 12px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  padding: 17px;
+  margin-bottom: 12px;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #28536a;
+  border-radius: 14px;
+  background: var(--panel);
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.notice .close {
+  margin-left: auto;
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+}
+
+/* GAME MODES */
+
+.mode-card {
+  width: 100%;
+  min-height: 116px;
+  padding: 17px;
+  border-radius: 20px;
+  color: white;
+  text-align: left;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 #ffffff25;
+  transition: transform .15s, filter .15s;
+}
+
+.mode-card:active {
+  transform: scale(.98);
+}
+
+.mode-card.pink {
+  background: linear-gradient(120deg,#ea4c89,#d6336c);
+}
+
+.mode-card.blue {
+  background: linear-gradient(120deg,#27a6df,#167eaf);
+}
+
+.mode-card.orange {
+  background: linear-gradient(120deg,#ff9652,#f47b36);
+}
+
+.mode-card.teal {
+  background: linear-gradient(110deg,#00aeb0,#2b475c);
+}
+
+.mode-card.purple {
+  background: linear-gradient(120deg,#a66eff,#7847c7);
+}
+
+.mode-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mode-name {
+  font-size: 17px;
+  font-weight: 900;
+  margin-bottom: 5px;
+}
+
+.mode-desc {
+  font-size: 12px;
+  opacity: .9;
+  line-height: 1.4;
+}
+
+.mode-progress {
+  display: inline-block;
+  background: #00000030;
+  border-radius: 8px;
+  padding: 6px 9px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.play-circle {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: white;
+  color: #333;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+/* CHEST */
+
+.chest-button {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 850;
+  margin-bottom: 18px;
+}
+
+.chest-button .gift {
+  font-size: 27px;
+}
+
+.chest-timer {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+/* GAME */
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  gap: 8px;
+}
+
+.back-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 24px;
+}
+
+.level-pill {
+  background: var(--pink);
+  color: white;
+  padding: 10px 17px;
+  border-radius: 13px;
+  font-weight: 900;
+  font-size: 17px;
+}
+
+.game-coins {
+  background: #005b75;
+  padding: 9px 12px;
+  border-radius: 25px;
+  color: white;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.game-meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 3px 10px;
+}
+
+.board {
+  display: grid;
+  grid-template-rows: repeat(6, 1fr);
+  gap: 5px;
+  width: min(100%, 390px);
+  margin: 0 auto 20px;
+}
+
+.board-row {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(var(--word-length), minmax(0, 1fr));
+}
+
+.tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  background: var(--tile);
+  border: 2px solid transparent;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: clamp(17px,5vw,25px);
+  font-weight: 900;
+  color: var(--text);
+  transition: background .2s;
+}
+
+.tile.active {
+  border-color: #8ca9c8;
+}
+
+.tile.correct {
+  background: #4caf50;
+  color: white;
+}
+
+.tile.present {
+  background: #ff9800;
+  color: white;
+}
+
+.tile.absent {
+  background: #414247;
+  color: white;
+}
+
+.hint-box {
+  background: var(--panel);
+  border: 3px solid #16475e;
+  border-radius: 16px;
+  padding: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-weight: 750;
+  line-height: 1.45;
+  font-size: 14px;
+}
+
+.hint-box button {
+  margin-left: auto;
+  background: transparent;
+  color: var(--text);
+  font-size: 23px;
+}
+
+/* KEYBOARD */
+
+.keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: none;
+}
+
+.key-row {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.key {
+  flex: 1;
+  min-width: 0;
+  height: 51px;
+  border-radius: 12px;
+  background: var(--tile);
+  color: var(--text);
+  font-size: clamp(13px,4.3vw,20px);
+  font-weight: 800;
+  padding: 0;
+}
+
+.key.absent {
+  opacity: .35;
+}
+
+.key.present {
+  background: #d58a21;
+  color: white;
+}
+
+.key.correct {
+  background: #398e42;
+  color: white;
+}
+
+.key.special {
+  flex: 1.5;
+}
+
+.keyboard-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2.8fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.action-key {
+  min-height: 66px;
+  border-radius: 12px;
+  background: var(--tile);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 850;
+  padding: 5px;
+}
+
+.action-key.check {
+  font-size: 16px;
+  background: #333438;
+  color: white;
+}
+
+.action-key:disabled {
+  opacity: .45;
+}
+
+/* TIMER */
+
+.timer {
+  background: var(--panel);
+  padding: 9px 14px;
+  border-radius: 12px;
+  color: var(--text);
+  font-weight: 900;
+  font-size: 16px;
+}
+
+/* NAVIGATION */
+
+.bottom-nav {
+  position: fixed;
+  z-index: 20;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  padding: 9px 6px calc(env(safe-area-inset-bottom) + 8px);
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: 2px;
+  background: var(--nav);
+  border-top: 1px solid var(--border);
+}
+
+.nav-item {
+  background: transparent;
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 7px 1px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.nav-item span:first-child {
+  font-size: 20px;
+}
+
+.nav-item.active {
+  color: var(--pink);
+  background: #ea4c8915;
+}
+
+/* OTHER PAGES */
+
+.big-button {
+  width: 100%;
+  border-radius: 13px;
+  padding: 15px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  text-align: left;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 17px;
+}
+
+.stat-number {
+  font-size: 27px;
+  font-weight: 900;
+  color: var(--pink);
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px;
+  background: var(--panel);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+/* MODAL AND TOAST */
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  background: #000a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal {
+  width: 100%;
+  max-width: 350px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 24px;
+  border-radius: 22px;
+  text-align: center;
+  animation: pop .2s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.modal h2 {
+  margin: 0 0 10px;
+}
+
+.modal p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.modal-button {
+  width: 100%;
+  background: var(--pink);
+  color: white;
+  border-radius: 12px;
+  padding: 14px;
+  font-weight: 900;
+  margin-top: 9px;
+}
+
+.modal-button.secondary {
+  background: var(--tile);
+  color: var(--text);
+}
+
+.toast {
+  position: fixed;
+  z-index: 100;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #303035;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 5px 20px #0005;
+  pointer-events: none;
+}
+
+.footer-space {
+  height: 15px;
+}
+
+@media (max-height: 700px) {
+  .app {
+    padding-top: 8px;
+  }
+  .header {
+    margin-bottom: 14px;
+  }
+  .mode-card {
+    min-height: 95px;
+    padding: 13px;
+  }
+  .tile {
+    font-size: 19px;
+  }
+  .key {
+    height: 43px;
+  }
+}
+
+</style>
 </head>
-<body class="dark">
 
-<div class="app">
+<body>
+<div class="app" id="app">
 
-  <!-- ГЛАВНАЯ -->
-  <section id="home-screen" class="screen active">
-
-    <header class="top-header">
-      <h1 class="logo">ВОРАВЛИ</h1>
-      <div class="header-right">
-        <button id="sound-button" class="round-icon">🔊</button>
-        <div class="coin-balance">
-          <span class="coin-icon">◉</span>
-          <b id="home-coins">150</b>
-          <span>+</span>
-        </div>
-      </div>
-    </header>
-
-    <div class="home-banner">
-      <div class="banner-content">
-        <span class="banner-label">ЕЖЕДНЕВНАЯ НАГРАДА</span>
-        <h2>Забери свои монеты!</h2>
-        <p id="chest-status">Бесплатно каждые 12 часов</p>
-        <button id="chest-button" class="banner-button">
-          ОТКРЫТЬ СУНДУК · +100
-        </button>
-      </div>
-        <div class="banner-emoji">🎁</div>
-    </div>
-
-    <div class="section-title">
-      <h2>Игровые режимы</h2>
-    </div>
-
-    <div class="mode-list">
-
-      <button class="mode-card pink" data-mode="classic">
-        <span class="mode-emoji">🧩</span>
-        <span class="mode-info">
-          <b>Классический режим</b>
-          <small>Угадывай слова по буквам</small>
-        </span>
-        <span class="mode-arrow">›</span>
-      </button>
-
-      <button class="mode-card blue" data-mode="timed">
-        <span class="mode-emoji">⏱</span>
-        <span class="mode-info">
-          <b>На время</b>
-          <small>Успей за 60 секунд</small>
-        </span>
-        <span class="mode-arrow">›</span>
-      </button>
-
-      <button class="mode-card orange" data-mode="daily">
-        <span class="mode-emoji">🌟</span>
-        <span class="mode-info">
-          <b>Слово дня</b>
-          <small>Одинаковое слово для всех</small>
-        </span>
-        <span class="mode-arrow">›</span>
-      </button>
-
-      <button class="mode-card violet" data-mode="hard">
-        <span class="mode-emoji">🔥</span>
-        <span class="mode-info">
-          <b>Сложные слова</b>
-          <small>Больше букв и меньше попыток</small>
-        </span>
-        <span class="mode-arrow">›</span>
-      </button>
-
-    </div>
-
-    <div class="section-title">
-      <h2>Твой прогресс</h2>
-    </div>
-
-    <div class="progress-card">
-      <div>
-        <small>Пройдено уровней</small>
-        <b id="home-progress">0</b>
-      </div>
-      <div class="progress-line">
-        <div id="progress-fill"></div>
-      </div>
-    </div>
-
-  </section>
-
-
-  <!-- УРОВНИ -->
-  <section id="levels-screen" class="screen">
-
-    <header class="top-header">
-      <button class="back-button" data-back="home">‹</button>
-      <h1 class="page-title" id="levels-title">Уровни</h1>
-      <div class="coin-balance">
-        <span class="coin-icon">◉</span>
-        <b id="levels-coins">150</b>
-      </div>
-    </header>
-
-    <div class="levels-panel">
-
-      <div class="levels-labels">
-        <span>Букв</span>
-        <span>Выбери уровень</span>
-      </div>
-
-      <div id="levels-grid" class="levels-list"></div>
-
-    </div>
-
-  </section>
-
-
-  <!-- ИГРА -->
-  <section id="game-screen" class="screen">
-
-    <header class="game-top">
-
-      <button id="game-back" class="back-button">‹</button>
-
-      <button id="settings-button" class="settings-button">⚙</button>
-
-      <div id="game-level" class="game-level">
-        Уровень 1
-      </div>
-
-      <div class="coin-balance">
-        <span class="coin-icon">◉</span>
-        <b id="game-coins">150</b>
-        <button id="game-add-coins">+</button>
-      </div>
-
-    </header>
-
-    <div id="timer-box" class="timer-box hidden">
-      ⏱ Осталось: <b id="timer-value">60</b> сек.
-    </div>
-
-    <div class="board-wrapper">
-      <div id="game-board" class="game-board"></div>
-    </div>
-
-    <div class="hint-box">
-      <p id="hint-text">
-        Сложно? Попробуйте: ...
-      </p>
-      <button id="hint-close">×</button>
-    </div>
-
-    <div id="keyboard" class="keyboard"></div>
-
-    <div class="game-actions">
-
-      <button id="letter-hint" class="hint-button">
-        <span>💡</span>
-        <b>70 🟡</b>
-      </button>
-
-      <button id="association-hint" class="hint-button">
-        <span>🗣️</span>
-        <b>70 🟡</b>
-      </button>
-
-      <button id="check-button" class="check-button">
-        ПРОВЕРИТЬ
-      </button>
-
-    </div>
-
-  </section>
-
-
-  <!-- ПРАВИЛА -->
-  <section id="rules-screen" class="screen">
-
-    <header class="top-header">
-      <h1 class="page-title">Правила</h1>
-    </header>
-
-    <div class="info-card">
-      <div class="info-emoji">🟩</div>
-      <h2>Зелёная клетка</h2>
-      <p>Буква находится на правильном месте.</p>
-    </div>
-
-    <div class="info-card">
-      <div class="info-emoji">🟧</div>
-      <h2>Оранжевая клетка</h2>
-      <p>Такая буква есть в слове, но находится в другом месте.</p>
-    </div>
-
-    <div class="info-card">
-      <div class="info-emoji">⬛</div>
-      <h2>Серая клетка</h2>
-      <p>Такой буквы в загаданном слове нет.</p>
-    </div>
-
-    <div class="info-card">
-      <div class="info-emoji">💡</div>
-      <h2>Подсказки</h2>
-      <p>За 70 монет можно открыть букву или получить дополнительную ассоциацию.</p>
-    </div>
-
-    <div class="info-card">
-      <div class="info-emoji">🏆</div>
-      <h2>Награды</h2>
-      <p>За прохождение уровней ты получаешь монеты и открываешь новые слова.</p>
-    </div>
-
-  </section>
-
-
-  <!-- СТАТИСТИКА -->
-  <section id="stats-screen" class="screen">
-
-    <header class="top-header">
-      <h1 class="page-title">Статистика</h1>
-    </header>
-
-    <div class="stats-grid">
-
-      <div class="stat-card">
-        <b id="stat-levels">0</b>
-        <small>Пройдено уровней</small>
-      </div>
-
-      <div class="stat-card">
-        <b id="stat-coins">150</b>
-        <small>Твои монеты</small>
-      </div>
-
-      <div class="stat-card">
-        <b id="stat-classic">0</b>
-        <small>Классика</small>
-      </div>
-
-      <div class="stat-card">
-        <b id="stat-hard">0</b>
-        <small>Сложные</small>
-      </div>
-
-    </div>
-
-    <div class="stats-description">
-      Продолжай играть, чтобы улучшить свой результат!
-    </div>
-
-  </section>
-
-
-  <!-- ИСТОРИЯ -->
-  <section id="history-screen" class="screen">
-
-    <header class="top-header">
-      <h1 class="page-title">История</h1>
-    </header>
-
-    <div id="history-list" class="history-list"></div>
-
-  </section>
-
-
-  <!-- ПРОФИЛЬ -->
-  <section id="profile-screen" class="screen">
-
-    <header class="top-header">
-      <h1 class="page-title">Профиль</h1>
-    </header>
-
-    <div class="profile-card">
-      <div class="profile-avatar">👤</div>
-      <h2 id="profile-name">Игрок</h2>
-      <p>Любитель словесных головоломок</p>
-    </div>
-
-    <div class="profile-options">
-
-      <button id="theme-button" class="profile-option">
-        <span>🎨</span>
-        <b>Сменить тему</b>
-        <span>›</span>
-      </button>
-
-      <button id="reset-button" class="profile-option">
-        <span>🔄</span>
-        <b>Сбросить прогресс</b>
-        <span>›</span>
-      </button>
-
-    </div>
-
-  </section>
-
-
-  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
-  <nav id="bottom-nav" class="bottom-nav">
-
-    <button class="nav-button active" data-screen="home">
-      <span>⌂</span>
-      <small>Главная</small>
-    </button>
-
-    <button class="nav-button" data-screen="rules">
-      <span>ⓘ</span>
-      <small>Правила</small>
-    </button>
-
-    <button class="nav-button" data-screen="stats">
-      <span>▥</span>
-      <small>Статистика</small>
-    </button>
-
-    <button class="nav-button" data-screen="history">
-      <span>◷</span>
-      <small>История</small>
-    </button>
-
-    <button class="nav-button" data-screen="profile">
-      <span>♙</span>
-      <small>Профиль</small>
-    </button>
-
-  </nav>
-
-</div>
-
-
-<!-- МОДАЛЬНОЕ ОКНО -->
-<div id="modal" class="modal hidden">
-
-  <div class="modal-content">
-
-    <div id="modal-icon" class="modal-icon">🎉</div>
-
-    <h2 id="modal-title">Готово!</h2>
-
-    <p id="modal-message"></p>
-
-    <div id="modal-actions" class="modal-actions"></div>
-
+<!-- HEADER -->
+<header class="header">
+  <div class="logo" aria-label="SARASANS">
+    <span>В</span><span>О</span><span>Р</span><span>Д</span><span>Л</span><span>И</span>
   </div>
 
+  <div class="header-actions">
+    <button class="circle-btn" id="soundBtn" aria-label="Звук">🔊</button>
+    <div class="coin-box">
+      <span class="coin">●</span>
+      <span id="headerCoins">150</span>
+      <button id="plusCoins">+</button>
+    </div>
+  </div>
+</header>
+
+<!-- HOME -->
+<section id="homePage">
+
+  <div id="notices">
+    <div class="notice" id="noticeNews">
+      <span>✅</span>
+      <span>Что нового?</span>
+      <button class="close" data-close="noticeNews">×</button>
+    </div>
+    <div class="notice" id="noticeUpdate">
+      <span>⬇️</span>
+      <span>Установить новую версию</span>
+      <button class="close" data-close="noticeUpdate">×</button>
+    </div>
+  </div>
+
+  <div class="section-title">Ежедневная награда</div>
+
+  <button class="chest-button" id="chestBtn">
+    <span>
+      🎁 ОТКРЫТЬ СУНДУК · +100
+      <div class="chest-timer" id="chestTimer">Награда доступна!</div>
+    </span>
+    <span class="gift">🎁</span>
+  </button>
+
+  <div class="section-title">Выберите режим</div>
+
+  <button class="mode-card pink" data-mode="classic">
+    <div class="mode-info">
+      <div class="mode-name">ПРОХОЖДЕНИЕ</div>
+      <div class="mode-desc">Откройте все уровни, отгадывая слова с возрастающей сложностью</div>
+      <div class="mode-progress" id="progressLabel">УРОВЕНЬ 21/2000</div>
+    </div>
+    <div class="play-circle">▶</div>
+  </button>
+
+  <button class="mode-card blue" data-mode="daily">
+    <div class="mode-info">
+      <div class="mode-name" id="dailyTitle">СЛОВО ДНЯ №1820</div>
+      <div class="mode-desc">Лучше, чем 2% из 27102 игроков</div>
+      <div class="mode-progress" id="dailyTimer">Новое слово дня через: --:--:--</div>
+    </div>
+    <div class="play-circle">✓</div>
+  </button>
+
+  <button class="mode-card orange" data-mode="friend">
+    <div class="mode-info">
+      <div class="mode-name">ЗАГАДАТЬ СЛОВО ДРУГУ</div>
+      <div class="mode-desc">Создайте собственное слово и предложите его другу</div>
+    </div>
+    <div class="play-circle">+</div>
+  </button>
+
+  <button class="mode-card teal" data-mode="quordle">
+    <div class="mode-info">
+      <div class="mode-name">SARASANS
+     </div>
+      <div class="mode-desc">4 слова сразу</div>
+      <div class="mode-progress">🔑 Ещё 19 уровней Прохождения, чтобы открыть режим</div>
+    </div>
+    <div class="play-circle">🔒</div>
+  </button>
+
+  <button class="mode-card purple" data-mode="timed">
+    <div class="mode-info">
+      <div class="mode-name">НА ВРЕМЯ</div>
+      <div class="mode-desc">Успей отгадать слово за 60 секунд!</div>
+    </div>
+    <div class="play-circle">⏱</div>
+  </button>
+
+  <div class="footer-space"></div>
+</section>
+
+<!-- GAME -->
+<section id="gamePage" class="hidden">
+
+  <div class="game-header">
+    <button class="back-btn" id="gameBack">‹</button>
+    <div class="level-pill" id="levelLabel">Уровень 21</div>
+    <div class="game-coins">🪙 <span id="gameCoins">150</span></div>
+  </div>
+
+  <div class="game-meta">
+    <span id="attemptLabel">Попытка 1 из 6</span>
+    <span id="gameTimer"></span>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="hint-box" id="hintBox">
+    <span id="hintText">Сложно? Попробуйте: родина, земля, выступ</span>
+    <button id="closeHint">×</button>
+  </div>
+
+  <div class="keyboard" id="keyboard">
+
+    <div class="key-row">
+      <button class="key" data-letter="Й">Й</button>
+      <button class="key" data-letter="Ц">Ц</button>
+      <button class="key" data-letter="У">У</button>
+      <button class="key" data-letter="К">К</button>
+      <button class="key" data-letter="Е">Е</button>
+      <button class="key" data-letter="Н">Н</button>
+      <button class="key" data-letter="Г">Г</button>
+      <button class="key" data-letter="Ш">Ш</button>
+      <button class="key" data-letter="Щ">Щ</button>
+      <button class="key" data-letter="З">З</button>
+      <button class="key" data-letter="Х">Х</button>
+      <button class="key" data-letter="Ъ">Ъ</button>
+    </div>
+
+    <div class="key-row">
+      <button class="key" data-letter="Ф">Ф</button>
+      <button class="key" data-letter="Ы">Ы</button>
+      <button class="key" data-letter="В">В</button>
+      <button class="key" data-letter="А">А</button>
+      <button class="key" data-letter="П">П</button>
+      <button class="key" data-letter="Р">Р</button>
+      <button class="key" data-letter="О">О</button>
+      <button class="key" data-letter="Л">Л</button>
+      <button class="key" data-letter="Д">Д</button>
+      <button class="key" data-letter="Ж">Ж</button>
+      <button class="key" data-letter="Э">Э</button>
+    </div>
+
+    <div class="key-row">
+      <button class="key" data-letter="Я">Я</button>
+      <button class="key" data-letter="Ч">Ч</button>
+      <button class="key" data-letter="С">С</button>
+      <button class="key" data-letter="М">М</button>
+      <button class="key" data-letter="И">И</button>
+      <button class="key" data-letter="Т">Т</button>
+      <button class="key" data-letter="Ь">Ь</button>
+      <button class="key" data-letter="Б">Б</button>
+      <button class="key" data-letter="Ю">Ю</button>
+      <button class="key special" id="backspace">⌫</button>
+    </div>
+
+    <div class="keyboard-bottom">
+      <button class="action-key" id="letterHint">💡<br>70 🪙</button>
+      <button class="action-key" id="associationHint">❔<br>70 🪙</button>
+      <button class="action-key check" id="checkWord">ПРОВЕРИТЬ</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- RULES -->
+<section id="rulesPage" class="hidden">
+  <h1 class="page-title">📖 Правила</h1>
+  <p class="subtitle">Как играть в SARASANS</p>
+
+  <div class="card">
+    <h3>🎯 Цель игры</h3>
+    <p>Угадайте загаданное слово за шесть попыток.</p>
+  </div>
+
+  <div class="card">
+    <h3>🟩 Зелёная клетка</h3>
+    <p>Буква находится на правильном месте.</p>
+  </div>
+
+  <div class="card">
+    <h3>🟧 Оранжевая клетка</h3>
+    <p>Буква есть в слове, но находится в другом месте.</p>
+  </div>
+
+  <div class="card">
+    <h3>⬛ Серая клетка</h3>
+    <p>Такой буквы в загаданном слове нет.</p>
+  </div>
+
+  <div class="card">
+    <h3>💡 Подсказки</h3>
+    <p>Используйте монеты, чтобы открыть букву или получить дополнительную ассоциацию.</p>
+  </div>
+</section>
+
+<!-- STATISTICS -->
+<section id="statsPage" class="hidden">
+  <h1 class="page-title">🏆 Статистика</h1>
+  <p class="subtitle">Ваши результаты в игре</p>
+
+  <div class="stat-grid">
+    <div class="stat-box">
+      <div class="stat-number" id="statPlayed">0</div>
+      <div class="stat-label">Сыграно игр</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number" id="statWins">0%</div>
+      <div class="stat-label">Победы</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number" id="statStreak">0</div>
+      <div class="stat-label">Серия побед</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number" id="statLevel">1</div>
+      <div class="stat-label">Уровень</div>
+    </div>
+  </div>
+
+  <div class="section-title">Баланс</div>
+  <div class="card">🪙 <strong id="statsCoins">150</strong> монет</div>
+</section>
+
+<!-- HISTORY -->
+<section id="historyPage" class="hidden">
+  <h1 class="page-title">📜 История</h1>
+  <p class="subtitle">Ваши последние результаты</p>
+  <div id="historyList"></div>
+</section>
+
+<!-- PROFILE -->
+<section id="profilePage" class="hidden">
+  <h1 class="page-title">👤 Профиль</h1>
+  <p class="subtitle">Настройки и прогресс</p>
+
+  <div class="card">
+    <div class="stat-label">Ваш баланс</div>
+    <div class="stat-number">🪙 <span id="profileCoins">150</span></div>
+    <div class="stat-label">Текущий уровень: <span id="profileLevel">1</span></div>
+  </div>
+
+  <button class="big-button" id="themeBtn">🎨 Сменить тему →</button>
+  <button class="big-button" id="resetBtn">🔄 Сбросить прогресс →</button>
+  <button class="big-button" id="settingsBtn">⚙️ Настройки</button>
+</section>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-page="home">
+    <span>⌂</span>Главная
+  </button>
+  <button class="nav-item" data-page="rules">
+    <span>ⓘ</span>Правила
+  </button>
+  <button class="nav-item" data-page="stats">
+    <span>▥</span>Статистика
+  </button>
+  <button class="nav-item" data-page="history">
+    <span>◷</span>История
+  </button>
+  <button class="nav-item" data-page="profile">
+    <span>♙</span>Профиль
+  </button>
+</nav>
+
 </div>
 
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <div class="modal" id="modalContent"></div>
+</div>
 
-<!-- УВЕДОМЛЕНИЕ -->
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast hidden"></div>
 
+<script>
+"use strict";
 
-<script src="app.js"></script>
+/* =========================================
+   SAFE TELEGRAM INITIALIZATION
+========================================= */
 
+let telegram = null;
+
+try {
+  if (
+    typeof window !== "undefined" &&
+    window.Telegram &&
+    window.Telegram.WebApp
+  ) {
+    telegram = window.Telegram.WebApp;
+    telegram.ready();
+    telegram.expand();
+  }
+} catch (error) {
+  console.warn("Telegram API unavailable:", error);
+}
+
+/* =========================================
+   DATA
+========================================= */
+
+const WORDS = [
+  {word:"КОТ", hint:"Домашнее животное, мурлыканье"},
+  {word:"ЛЕС", hint:"Деревья, природа, грибы"},
+  {word:"МИР", hint:"Покой, планета, вселенная"},
+  {word:"САД", hint:"Цветы, деревья, участок"},
+  {word:"МОСТ", hint:"Река, переход, дорога"},
+  {word:"КНИГА", hint:"Чтение, страницы, библиотека"},
+  {word:"МОРЕ", hint:"Вода, пляж, волны"},
+  {word:"ЗЕМЛЯ", hint:"Планета, почва, родина"},
+  {word:"РОДИНА", hint:"Страна, земля, отчий дом"},
+  {word:"РАДУГА", hint:"Цвета, дождь, небо"},
+  {word:"СОБАКА", hint:"Друг, лапы, поводок"},
+  {word:"ЗВЕЗДА", hint:"Космос, небо, свет"},
+  {word:"МОЛОКО", hint:"Белое, корова, напиток"},
+  {word:"СОЛНЦЕ", hint:"Свет, лето, тепло"},
+  {word:"ПРИРОДА", hint:"Лес, горы, животные"},
+  {word:"КОРАБЛЬ", hint:"Море, капитан, плавание"},
+  {word:"КАЛЕНДАРЬ", hint:"Даты, месяцы, время"},
+  {word:"ТЕЛЕФОН", hint:"Связь, экран, звонки"},
+  {word:"КОМПЬЮТЕР", hint:"Клавиатура, экран, программы"},
+  {word:"ПУТЕШЕСТВИЕ", hint:"Дорога, отпуск, приключения"}
+];
+
+const STORAGE_KEY = "wordli_sara_v3";
+
+const DEFAULT_STATE = {
+  coins:150,
+  level:21,
+  theme:"dark",
+  chestTime:0,
+  played:0,
+  wins:0,
+  streak:0,
+  history:[],
+  sound:true,
+  closedNotices:[],
+  dailyPlayed:""
+};
+
+let state = {...DEFAULT_STATE};
+
+/* =========================================
+   STORAGE
+========================================= */
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = {...DEFAULT_STATE,...parsed};
+    }
+  } catch (error) {
+    console.warn("LocalStorage read error:",error);
+  }
+
+  try {
+    if (telegram && telegram.CloudStorage) {
+      telegram.CloudStorage.getItem(STORAGE_KEY,(error,value)=>{
+        if (!error && value) {
+          try {
+            const cloud = JSON.parse(value);
+            state = {...state,...cloud};
+            applyTheme();
+            updateAll();
+          } catch (e) {
+            console.warn("Cloud data error:",e);
+          }
+        }
+      });
+    }
+  } catch (error) {
+    console.warn("CloudStorage unavailable:",error);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  } catch (error) {
+    console.warn("Save error:",error);
+  }
+
+  try {
+    if (telegram && telegram.CloudStorage) {
+      telegram.CloudStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(state),
+        function(error) {
+          if (error) console.warn("Cloud save error:",error);
+        }
+      );
+    }
+  } catch (error) {
+    console.warn("CloudStorage unavailable:",error);
+  }
+}
+
+/* =========================================
+   DOM HELPERS
+========================================= */
+
+const $ = id => document.getElementById(id);
+
+let currentPage = "home";
+let currentMode = "classic";
+let currentWord = null;
+let currentRow = 0;
+let currentInput = "";
+let results = [];
+let keyboardStatus = {};
+let gameFinished = false;
+let timerInterval = null;
+let secondsLeft = 60;
+let hintUsed = false;
+let associationUsed = false;
+let hiddenHint = false;
+let toastTimeout = null;
+
+const PAGE_IDS = {
+  home:"homePage",
+  game:"gamePage",
+  rules:"rulesPage",
+  stats:"statsPage",
+  history:"historyPage",
+  profile:"profilePage"
+};
+
+/* =========================================
+   PAGE NAVIGATION
+========================================= */
+
+function showPage(page) {
+  if (!PAGE_IDS[page]) return;
+
+  currentPage = page;
+
+  Object.entries(PAGE_IDS).forEach(([name,id])=>{
+    $(id).classList.toggle("hidden",name !== page);
+  });
+
+  $("bottomNav").classList.toggle("hidden",page === "game");
+
+  document.querySelectorAll(".nav-item").forEach(button=>{
+    button.classList.toggle(
+      "active",
+      button.dataset.page === page
+    );
+  });
+
+  updateAll();
+
+  window.scrollTo({top:0,behavior:"instant"});
+}
+
+document.querySelectorAll(".nav-item").forEach(button=>{
+  button.addEventListener("click",()=>{
+    stopTimer();
+    showPage(button.dataset.page);
+  });
+});
+
+/* =========================================
+   DISPLAY
+========================================= */
+
+function updateAll() {
+  $("headerCoins").textContent = state.coins;
+  $("gameCoins").textContent = state.coins;
+  $("statsCoins").textContent = state.coins;
+  $("profileCoins").textContent = state.coins;
+
+  $("profileLevel").textContent = state.level;
+  $("statLevel").textContent = state.level;
+
+  $("progressLabel").textContent =
+    "УРОВЕНЬ " + state.level + "/2000";
+
+  $("statPlayed").textContent = state.played;
+  $("statWins").textContent = state.played
+    ? Math.round(state.wins/state.played*100)+"%"
+    : "0%";
+
+  $("statStreak").textContent = state.streak;
+
+  renderHistory();
+  updateChest();
+  updateDailyTimer();
+}
+
+function renderHistory() {
+  const list = $("historyList");
+  list.innerHTML = "";
+
+  if (!state.history.length) {
+    list.innerHTML =
+      '<div class="card">Пока нет сыгранных слов. Начните игру!</div>';
+    return;
+  }
+
+  state.history.slice().reverse().forEach(item=>{
+    const div = document.createElement("div");
+    div.className = "history-item";
+
+    const word = document.createElement("strong");
+    word.textContent = item.word;
+
+    const status = document.createElement("span");
+    status.textContent = item.win ? "🟩 Победа" : "⬛ Поражение";
+
+    div.append(word,status);
+    list.appendChild(div);
+  });
+}
+
+/* =========================================
+   THEME
+========================================= */
+
+function applyTheme() {
+  document.body.classList.toggle(
+    "light",
+    state.theme === "light"
+  );
+
+  try {
+    document.querySelector('meta[name="theme-color"]').content =
+      state.theme === "light" ? "#f2f2f6" : "#121214";
+  } catch (e) {}
+}
+
+$("themeBtn").addEventListener("click",()=>{
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  applyTheme();
+  saveState();
+  showToast(
+    state.theme === "dark" ? "Тёмная тема включена" : "Светлая тема включена"
+  );
+});
+
+/* =========================================
+   TOAST
+========================================= */
+
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.remove("hidden");
+
+  clearTimeout(toastTimeout);
+
+  toastTimeout = setTimeout(()=>{
+    toast.classList.add("hidden");
+  },2300);
+}
+
+/* =========================================
+   MODALS
+========================================= */
+
+function showModal(title,message,buttons) {
+  const content = $("modalContent");
+  content.innerHTML = "";
+
+  const h = document.createElement("h2");
+  h.textContent = title;
+
+  const p = document.createElement("p");
+  p.textContent = message;
+
+  content.append(h,p);
+
+  buttons.forEach(item=>{
+    const button = document.createElement("button");
+    button.className = "modal-button" +
+      (item.secondary ? " secondary" : "");
+
+    button.textContent = item.text;
+
+    button.addEventListener("click",()=>{
+      closeModal();
+      item.action();
+    });
+
+    content.appendChild(button);
+  });
+
+  $("modalBackdrop").classList.remove("hidden");
+}
+
+function closeModal() {
+  $("modalBackdrop").classList.add("hidden");
+}
+
+$("modalBackdrop").addEventListener("click",e=>{
+  if (e.target === $("modalBackdrop")) closeModal();
+});
+
+/* =========================================
+   CHEST
+========================================= */
+
+const CHEST_COOLDOWN = 12*60*60*1000;
+
+function updateChest() {
+  const remaining = CHEST_COOLDOWN -
+    (Date.now()-state.chestTime);
+
+  if (remaining <= 0) {
+    $("chestTimer").textContent = "Награда доступна!";
+    $("chestBtn").style.opacity = "1";
+  } else {
+    $("chestTimer").textContent =
+      "Следующая награда через " + formatTime(remaining);
+    $("chestBtn").style.opacity = ".75";
+  }
+}
+
+function formatTime(ms) {
+  const total = Math.max(0,Math.floor(ms/1000));
+  const h = Math.floor(total/3600);
+  const m = Math.floor((total%3600)/60);
+  const s = total%60;
+
+  return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":");
+}
+
+$("chestBtn").addEventListener("click",()=>{
+  const remaining = CHEST_COOLDOWN -
+    (Date.now()-state.chestTime);
+
+  if (remaining > 0) {
+    showToast("Сундук пока закрыт: "+formatTime(remaining));
+    return;
+  }
+
+  state.coins += 100;
+  state.chestTime = Date.now();
+
+  saveState();
+  updateAll();
+
+  showModal(
+    "🎁 Награда получена!",
+    "Вы получили 100 монет. Возвращайтесь через 12 часов!",
+    [{text:"Отлично!",action:()=>{}}]
+  );
+});
+
+/* =========================================
+   DAILY WORD
+========================================= */
+
+function getDailyWord() {
+  const day = Math.floor(Date.now()/86400000);
+  return WORDS[day%WORDS.length];
+}
+
+function updateDailyTimer() {
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setHours(24,0,0,0);
+
+  const remaining = tomorrow.getTime()-Date.now();
+
+  $("dailyTimer").textContent =
+    "Новое слово дня через: "+formatTime(remaining);
+}
+
+/* =========================================
+   GAME START
+========================================= */
+
+function chooseWord(mode) {
+  if (mode === "daily") return getDailyWord();
+
+  if (mode === "timed") {
+    const timedWords = WORDS.filter(w=>w.word.length >= 5);
+    return timedWords[Math.floor(Math.random()*timedWords.length)];
+  }
+
+  if (mode === "classic") {
+    const maxLength = Math.min(WORDS.length,state.level+3);
+    const pool = WORDS.filter(w=>w.word.length <= maxLength);
+    return pool[state.level%pool.length];
+  }
+
+  if (mode === "friend") {
+    return WORDS[Math.floor(Math.random()*WORDS.length)];
+  }
+
+  return WORDS[Math.floor(Math.random()*WORDS.length)];
+}
+
+function startGame(mode) {
+  if (mode === "quordle" && state.level < 20) {
+    showToast("Откройте ещё уровни прохождения!");
+    return;
+  }
+
+  if (mode === "friend") {
+    showModal(
+      "Загадать слово",
+      "В этой версии доступен тренировочный режим. Вы можете играть со случайным словом.",
+      [
+        {
+          text:"Начать игру",
+          action:()=>startGame("classic")
+        },
+        {
+          text:"Назад",
+          secondary:true,
+          action:()=>{}
+        }
+      ]
+    );
+    return;
+  }
+
+  currentMode = mode;
+  currentWord = chooseWord(mode);
+
+  currentRow = 0;
+  currentInput = "";
+  results = [];
+  keyboardStatus = {};
+  gameFinished = false;
+  hintUsed = false;
+  associationUsed = false;
+  hiddenHint = false;
+
+  if (mode === "timed") secondsLeft = 60;
+
+  $("hintText").textContent =
+    "Сложно? Попробуйте: "+currentWord.hint;
+
+  $("hintBox").classList.remove("hidden");
+
+  renderBoard();
+  renderKeyboard();
+  updateGameInfo();
+
+  showPage("game");
+
+  stopTimer();
+
+  if (mode === "timed") {
+    timerInterval = setInterval(()=>{
+      secondsLeft--;
+      $("gameTimer").textContent =
+        "⏱ "+secondsLeft+" сек.";
+
+      if (secondsLeft <= 0) {
+        stopTimer();
+        finishGame(false);
+      }
+    },1000);
+
+    $("gameTimer").textContent = "⏱ 60 сек.";
+  } else {
+    $("gameTimer").textContent = "";
+  }
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+document.querySelectorAll(".mode-card").forEach(button=>{
+  button.addEventListener("click",()=>{
+    startGame(button.dataset.mode);
+  });
+});
+
+/* =========================================
+   BOARD RENDER
+========================================= */
+
+function renderBoard() {
+  const board = $("board");
+  const length = currentWord.word.length;
+
+  board.style.setProperty("--word-length",length);
+  board.innerHTML = "";
+
+  for (let r=0;r<6;r++) {
+    const row = document.createElement("div");
+    row.className = "board-row";
+
+    for (let c=0;c<length;c++) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+
+      let letter = "";
+      let resultClass = "";
+
+      if (results[r]) {
+        letter = results[r].guess[c];
+        resultClass = results[r].colors[c];
+      } else if (r === currentRow) {
+        letter = currentInput[c] || "";
+      }
+
+      tile.textContent = letter;
+      if (resultClass) tile.classList.add(resultClass);
+
+      if (
+        r === currentRow &&
+        c === currentInput.length &&
+        !gameFinished
+      ) {
+        tile.classList.add("active");
+      }
+
+      tile.addEventListener("click",()=>{
+        if (r !== currentRow || gameFinished) return;
+        showToast("Используйте клавиатуру ниже");
+      });
+
+      row.appendChild(tile);
+    }
+
+    board.appendChild(row);
+  }
+
+  updateGameInfo();
+}
+
+function updateGameInfo() {
+  $("attemptLabel").textContent =
+    "Попытка "+Math.min(currentRow+1,6)+" из 6";
+
+  $("levelLabel").textContent =
+    "Уровень "+state.level;
+}
+
+/* =========================================
+   KEYBOARD
+========================================= */
+
+function inputLetter(letter) {
+  if (gameFinished) return;
+
+  if (currentInput.length >= currentWord.word.length) return;
+
+  currentInput += letter;
+
+  renderBoard();
+}
+
+function deleteLetter() {
+  if (gameFinished) return;
+  currentInput = currentInput.slice(0,-1);
+  renderBoard();
+}
+
+document.querySelectorAll("[data-letter]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    inputLetter(button.dataset.letter);
+  });
+});
+
+$("backspace").addEventListener("click",deleteLetter);
+
+document.addEventListener("keydown",e=>{
+  if (currentPage !== "game" || gameFinished) return;
+
+  if (/^[а-яё]$/i.test(e.key)) {
+    inputLetter(e.key.toUpperCase().replace("Ё","Е"));
+  }
+
+  if (e.key === "Backspace") deleteLetter();
+
+  if (e.key === "Enter") checkWord();
+});
+
+/* =========================================
+   WORD CHECK
+========================================= */
+
+function checkLetters(guess,answer) {
+  const colors = Array(guess.length).fill("absent");
+  const remaining = {};
+
+  for (let i=0;i<answer.length;i++) {
+    if (guess[i] === answer[i]) {
+      colors[i] = "correct";
+    } else {
+      remaining[answer[i]] = (remaining[answer[i]]||0)+1;
+    }
+  }
+
+  for (let i=0;i<guess.length;i++) {
+    if (colors[i] === "correct") continue;
+
+    const letter = guess[i];
+
+    if (remaining[letter] > 0) {
+      colors[i] = "present";
+      remaining[letter]--;
+    }
+  }
+
+  return colors;
+}
+
+function updateKeyboardStatus(guess,colors) {
+  for (let i=0;i<guess.length;i++) {
+    const letter = guess[i];
+    const color = colors[i];
+
+    const priority = {
+      absent:1,
+      present:2,
+      correct:3
+    };
+
+    const old = keyboardStatus[letter];
+
+    if (!old || priority[color] > priority[old]) {
+      keyboardStatus[letter] = color;
+    }
+  }
+
+  renderKeyboard();
+}
+
+function renderKeyboard() {
+  document.querySelectorAll("[data-letter]").forEach(button=>{
+    button.classList.remove("correct","present","absent");
+
+    const status = keyboardStatus[button.dataset.letter];
+
+    if (status) button.classList.add(status);
+  });
+}
+
+function checkWord() {
+  if (gameFinished) return;
+
+  if (currentInput.length !== currentWord.word.length) {
+    showToast("Введите все "+currentWord.word.length+" букв");
+    return;
+  }
+
+  const guess = currentInput;
+  const colors = checkLetters(guess,currentWord.word);
+
+  results[currentRow] = {
+    guess,
+    colors
+  };
+
+  updateKeyboardStatus(guess,colors);
+
+  const win = guess === currentWord.word;
+
+  currentRow++;
+  currentInput = "";
+
+  renderBoard();
+
+  if (win) {
+    finishGame(true);
+    return;
+  }
+
+  if (currentRow >= 6) {
+    finishGame(false);
+  }
+}
+
+$("checkWord").addEventListener("click",checkWord);
+
+/* =========================================
+   HINTS
+========================================= */
+
+$("letterHint").addEventListener("click",()=>{
+  if (gameFinished) return;
+
+  if (hintUsed) {
+    showToast("Вы уже использовали подсказку с буквой");
+    return;
+  }
+
+  if (state.coins < 70) {
+    showToast("Недостаточно монет!");
+    return;
+  }
+
+  const answer = currentWord.word;
+
+  let position = -1;
+
+  for (let i=0;i<answer.length;i++) {
+    const alreadyGuessed = results.some(
+      row => row.guess[i] === answer[i] &&
+             row.colors[i] === "correct"
+    );
+
+    if (
+      !alreadyGuessed &&
+      currentInput[i] !== answer[i]
+    ) {
+      position = i;
+      break;
+    }
+  }
+
+  if (position === -1) {
+    showToast("Все доступные буквы уже открыты");
+    return;
+  }
+
+  state.coins -= 70;
+  hintUsed = true;
+
+  while (currentInput.length < position) {
+    currentInput += " ";
+  }
+
+  currentInput = currentInput
+    .split("")
+    .map((letter,i)=>i === position ? answer[position] : letter)
+    .join("");
+
+  currentInput = currentInput.replace(/ /g,"");
+
+  saveState();
+  updateAll();
+  renderBoard();
+
+  showToast("Буква открыта!");
+});
+
+$("associationHint").addEventListener("click",()=>{
+  if (gameFinished) return;
+
+  if (associationUsed) {
+    showToast("Вы уже открывали эту подсказку");
+    return;
+  }
+
+  if (state.coins < 70) {
+    showToast("Недостаточно монет!");
+    return;
+  }
+
+  state.coins -= 70;
+  associationUsed = true;
+
+  saveState();
+  updateAll();
+
+  $("hintText").textContent =
+    "💡 Ассоциации: "+currentWord.hint;
+
+  $("hintBox").classList.remove("hidden");
+});
+
+$("closeHint").addEventListener("click",()=>{
+  $("hintBox").classList.add("hidden");
+});
+
+/* =========================================
+   FINISH GAME
+========================================= */
+
+function finishGame(win) {
+  if (gameFinished) return;
+
+  gameFinished = true;
+  stopTimer();
+
+  state.played++;
+
+  if (win) {
+    state.wins++;
+    state.streak++;
+
+    const reward = currentMode === "timed" ? 50 : 100;
+
+    state.coins += reward;
+
+    if (currentMode === "classic") {
+      state.level++;
+    }
+
+    showModal(
+      "🎉 Отлично!",
+      "Вы угадали слово «"+currentWord.word+"»! Награда: +"+reward+" монет.",
+      [
+        {
+          text:"Следующий уровень",
+          action:()=>{
+            startGame(currentMode);
+          }
+        },
+        {
+          text:"В меню",
+          secondary:true,
+          action:()=>{
+            showPage("home");
+          }
+        }
+      ]
+    );
+
+  } else {
+    state.streak = 0;
+
+    showModal(
+      "😔 Попытки закончились",
+      "Правильное слово: "+currentWord.word,
+      [
+        {
+          text:"Повторить",
+          action:()=>startGame(currentMode)
+        },
+        {
+          text:"В меню",
+          secondary:true,
+          action:()=>showPage("home")
+        }
+      ]
+    );
+  }
+
+  state.history.push({
+    word:currentWord.word,
+    win,
+    date:new Date().toLocaleDateString("ru-RU")
+  });
+
+  state.history = state.history.slice(-50);
+
+  saveState();
+  updateAll();
+}
+
+/* =========================================
+   BACK BUTTON
+========================================= */
+
+$("gameBack").addEventListener("click",()=>{
+  stopTimer();
+  showPage("home");
+});
+
+/* =========================================
+   NOTICES
+========================================= */
+
+document.querySelectorAll("[data-close]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    const id = button.dataset.close;
+    $(id).classList.add("hidden");
+
+    if (!state.closedNotices.includes(id)) {
+      state.closedNotices.push(id);
+    }
+
+    saveState();
+  });
+});
+
+function restoreNotices() {
+  state.closedNotices.forEach(id=>{
+    if ($(id)) $(id).classList.add("hidden");
+  });
+}
+
+/* =========================================
+   COINS AND SETTINGS
+========================================= */
+
+$("plusCoins").addEventListener("click",()=>{
+  showModal(
+    "🪙 Монеты",
+    "Монеты можно получать за прохождение уровней и ежедневный сундук.",
+    [{text:"Понятно",action:()=>{}}]
+  );
+});
+
+$("resetBtn").addEventListener("click",()=>{
+  showModal(
+    "Сбросить прогресс?",
+    "Уровень будет сброшен до 1, баланс вернётся к 150 монетам, история и статистика будут очищены.",
+    [
+      {
+        text:"Да, сбросить",
+        action:()=>{
+          state = {...DEFAULT_STATE,history:[],closedNotices:[]};
+          saveState();
+          applyTheme();
+          restoreNotices();
+          updateAll();
+          showPage("home");
+          showToast("Прогресс сброшен");
+        }
+      },
+      {
+        text:"Отмена",
+        secondary:true,
+        action:()=>{}
+      }
+    ]
+  );
+});
+
+$("settingsBtn").addEventListener("click",()=>{
+  showModal(
+    "⚙️ Настройки",
+    "Здесь можно изменить тему приложения в профиле. Игровой прогресс сохраняется автоматически.",
+    [{text:"Закрыть",action:()=>{}}]
+  );
+});
+
+$("soundBtn").addEventListener("click",()=>{
+  state.sound = !state.sound;
+  $("soundBtn").textContent = state.sound ? "🔊" : "🔇";
+  saveState();
+  showToast(state.sound ? "Звук включён" : "Звук выключен");
+});
+
+/* =========================================
+   FRIENDLY ERROR HANDLING
+========================================= */
+
+window.addEventListener("error",event=>{
+  console.error("Application error:",event.error);
+  showToast("Произошла ошибка. Попробуйте ещё раз.");
+});
+
+window.addEventListener("unhandledrejection",event=>{
+  console.error("Promise error:",event.reason);
+});
+
+/* =========================================
+   INITIALIZATION
+========================================= */
+
+function initialize() {
+  try {
+    loadState();
+    applyTheme();
+
+    $("soundBtn").textContent = state.sound ? "🔊" : "🔇";
+
+    restoreNotices();
+    updateAll();
+
+    showPage("home");
+
+    setInterval(()=>{
+      updateChest();
+      updateDailyTimer();
+    },1000);
+
+    console.log("SARASANS успешно запущена");
+
+  } catch (error) {
+    console.error("Initialization error:",error);
+
+    $("homePage").classList.remove("hidden");
+    showToast("Не удалось загрузить сохранение. Игра доступна.");
+  }
+}
+
+initialize();
+
+</script>
 </body>
 </html>
